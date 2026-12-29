@@ -2,7 +2,6 @@ import { computed, platform, setColorScheme, setTheme, signal, Storage } from "n
 import themeJson from "../theme.json";
 import {
   composeIdCardSheet,
-  createSampleScan,
   detectEdges,
   downloadConvertedFile,
   downloadJsonBackup,
@@ -25,7 +24,6 @@ import type {
   FilterPreset,
   Folder,
   PlacedSignature,
-  SampleKind,
   ScanDocument,
   ScanPage,
   SignatureItem,
@@ -84,40 +82,7 @@ const _folders = signal<Folder[]>([
     system: true,
   },
 ]);
-const _signatures = signal<SignatureItem[]>([
-  {
-    id: "sig-default-1",
-    name: "Default Signature",
-    createdAt: Date.now() - 3600_000,
-    strokes: [
-      {
-        color: "#0f172a",
-        width: 3.5,
-        points: [
-          { x: 0.12, y: 0.68 },
-          { x: 0.19, y: 0.28 },
-          { x: 0.24, y: 0.72 },
-          { x: 0.31, y: 0.44 },
-          { x: 0.37, y: 0.66 },
-          { x: 0.45, y: 0.38 },
-          { x: 0.52, y: 0.62 },
-          { x: 0.62, y: 0.5 },
-          { x: 0.74, y: 0.58 },
-          { x: 0.86, y: 0.48 },
-        ],
-      },
-      {
-        color: "#0f172a",
-        width: 2.5,
-        points: [
-          { x: 0.16, y: 0.8 },
-          { x: 0.5, y: 0.76 },
-          { x: 0.84, y: 0.73 },
-        ],
-      },
-    ],
-  },
-]);
+const _signatures = signal<SignatureItem[]>([]);
 
 const _settings = signal<AppSettings>({
   themeMode: "light",
@@ -310,96 +275,6 @@ export async function initStore() {
   }
 }
 
-export async function seedDemoDocuments() {
-  const invoiceSample = await createSampleScan("invoice");
-  const invoiceProcessed = await processPageImage({
-    originalUrl: invoiceSample.dataUrl,
-    crop: invoiceSample.crop,
-    rotation: 0,
-    filter: "magic",
-    brightness: 0,
-    contrast: 8,
-    quality: 0.84,
-  });
-
-  const ndaSample = await createSampleScan("nda");
-  const defaultSig = _signatures()[0];
-  const ndaProcessed = await processPageImage({
-    originalUrl: ndaSample.dataUrl,
-    crop: ndaSample.crop,
-    rotation: 0,
-    filter: "bw",
-    brightness: 0,
-    contrast: 10,
-    signature: defaultSig
-      ? { signatureId: defaultSig.id, strokes: defaultSig.strokes, placement: "bottom-right", scale: 0.3 }
-      : undefined,
-    quality: 0.84,
-  });
-
-  const now = Date.now();
-  const seeded: ScanDocument[] = [
-    {
-      id: "doc-demo-invoice",
-      title: invoiceSample.title,
-      folderId: null,
-      createdAt: now - 1000 * 60 * 18,
-      updatedAt: now - 1000 * 60 * 18,
-      tags: ["Invoice", "Magic Color"],
-      docType: "document",
-      pages: [
-        {
-          id: "page-demo-inv-1",
-          originalUrl: invoiceSample.dataUrl,
-          processedUrl: invoiceProcessed.dataUrl,
-          width: invoiceProcessed.width,
-          height: invoiceProcessed.height,
-          byteSize: invoiceProcessed.byteSize,
-          crop: invoiceSample.crop,
-          rotation: 0,
-          filter: "magic",
-          brightness: 0,
-          contrast: 8,
-          eraseBoxes: [],
-          ocrText: invoiceSample.ocrText,
-        },
-      ],
-    },
-    {
-      id: "doc-demo-nda",
-      title: ndaSample.title,
-      folderId: "folder-signed",
-      createdAt: now - 1000 * 60 * 64,
-      updatedAt: now - 1000 * 60 * 64,
-      tags: ["Signed", "B&W"],
-      docType: "signed",
-      pages: [
-        {
-          id: "page-demo-nda-1",
-          originalUrl: ndaSample.dataUrl,
-          processedUrl: ndaProcessed.dataUrl,
-          width: ndaProcessed.width,
-          height: ndaProcessed.height,
-          byteSize: ndaProcessed.byteSize,
-          crop: ndaSample.crop,
-          rotation: 0,
-          filter: "bw",
-          brightness: 0,
-          contrast: 10,
-          signature: defaultSig
-            ? { signatureId: defaultSig.id, strokes: defaultSig.strokes, placement: "bottom-right", scale: 0.3 }
-            : undefined,
-          eraseBoxes: [],
-          ocrText: ndaSample.ocrText,
-        },
-      ],
-    },
-  ];
-
-  _documents.set(seeded);
-  await persistAll();
-}
-
 // --- Navigation & Modals ---
 export function setActiveTab(tab: TabId) {
   _activeTab.set(tab);
@@ -482,49 +357,6 @@ export async function openCaptureFlow(opts?: {
     addTimestamp,
     forcedFilter: opts?.forcedFilter,
   });
-}
-
-export async function startScanFromSample(
-  kind: SampleKind,
-  opts?: { targetDocId?: string; addTimestamp?: boolean; forcedFilter?: FilterPreset },
-) {
-  _activeModal.set(null);
-  _busyMessage.set("Preparing realistic scan...");
-  try {
-    const sample = await createSampleScan(kind);
-    const filter = opts?.forcedFilter ?? (kind === "whiteboard" ? "whiteboard" : _settings().defaultFilter);
-    const ts = opts?.addTimestamp ? new Date().toISOString().slice(0, 16).replace("T", " ") : undefined;
-    const processed = await processPageImage({
-      originalUrl: sample.dataUrl,
-      crop: sample.crop,
-      rotation: 0,
-      filter,
-      brightness: 0,
-      contrast: 6,
-      timestampOverlay: ts,
-      quality: 0.85,
-    });
-    _scanEditor.set({
-      mode: opts?.targetDocId ? "add-page" : "new-doc",
-      docId: opts?.targetDocId,
-      title: sample.title,
-      docType: kind === "whiteboard" ? "whiteboard" : kind === "nda" ? "signed" : "document",
-      originalUrl: sample.dataUrl,
-      processedUrl: processed.dataUrl,
-      width: processed.width,
-      height: processed.height,
-      byteSize: processed.byteSize,
-      crop: sample.crop,
-      rotation: 0,
-      filter,
-      brightness: 0,
-      contrast: 6,
-      ocrText: sample.ocrText,
-      timestampOverlay: ts,
-    });
-  } finally {
-    _busyMessage.set(null);
-  }
 }
 
 export async function startCameraCapture(opts?: {
@@ -751,7 +583,6 @@ export async function commitScanEditor() {
 export async function importImagesFromDevice(targetDocId?: string) {
   const picked = await pickImages(true);
   if (picked.length === 0) {
-    showToast("No image selected — tip: try Sample Scan in the camera sheet", "info");
     return;
   }
 

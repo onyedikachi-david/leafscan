@@ -545,6 +545,7 @@ jobs:
       - build-apple
       - build-windows
       - build-android
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.build-android.result == 'success' || needs.build-web.result == 'success' || needs.build-linux.result == 'success' || needs.build-windows.result == 'success' || needs.build-apple.result == 'success') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Download all platform release artifacts
@@ -572,7 +573,7 @@ jobs:
           body: |
             ## Leafscan ${{ needs.prepare.outputs.tag }}
 
-            Open-source, local-first, zero-login document scanner built with [Native Shell (`nsh`)](https://nsh.dev/) and Rust.
+            Open-source, local-first document scanner built with [Native Shell (`nsh`)](https://nsh.dev/) and Rust.
 
             ### Downloads by Platform
 

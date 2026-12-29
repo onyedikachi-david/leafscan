@@ -107,15 +107,6 @@ export interface AppSettings {
   addTimestampByDefault: boolean;
 }
 
-export type SampleKind =
-  | "invoice"
-  | "notes"
-  | "nda"
-  | "whiteboard"
-  | "id-front"
-  | "id-back"
-  | "formula";
-
 export type ToolId =
   | "smart-scan"
   | "id-cards"

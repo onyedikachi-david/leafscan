@@ -841,15 +841,30 @@ function IdCardModal() {
 function QrScanModal() {
   const result = signal<string | null>(null);
   const format = signal("qr_code");
+  const statusMsg = signal<string | null>(null);
 
-  const runScan = async (useUpload: boolean) => {
+  const runScan = async (source: "camera" | "gallery") => {
+    statusMsg.set(null);
     let dataUrl: string | undefined;
-    if (useUpload) {
+    if (source === "camera") {
+      const cam = await openLiveCamera();
+      if (cam.cancelled) return;
+      if (!cam.available || !cam.dataUrl) {
+        showToast(cam.reason || "Camera unavailable on this device", "error");
+        return;
+      }
+      dataUrl = cam.dataUrl;
+    } else {
       const picked = await pickImages(false);
       if (!picked[0]) return;
       dataUrl = picked[0].dataUrl;
     }
     const res = await scanBarcodeFromImage(dataUrl);
+    if (!res.detected || !res.value) {
+      result.set(null);
+      statusMsg.set("No QR code or barcode detected in that image.");
+      return;
+    }
     format.set(res.format);
     result.set(res.value);
   };
@@ -857,12 +872,12 @@ function QrScanModal() {
   return (
     <ModalOverlay
       title="QR & Barcode Scanner"
-      subtitle="Decode QR codes and document barcodes offline"
+      subtitle="Decode QR codes and document barcodes from camera or photos"
       onClose={() => closeModal()}
       footer={
         <View class="flex-row justify-end gap-2">
-          <AppButton label="Upload QR Image" size="sm" variant="secondary" onPress={() => runScan(true)} />
-          <AppButton label="Test Sample QR" size="sm" icon="qr" onPress={() => runScan(false)} />
+          <AppButton label="Choose Photo" size="sm" variant="secondary" icon="image" onPress={() => runScan("gallery")} />
+          <AppButton label="Take Photo" size="sm" icon="camera" onPress={() => runScan("camera")} />
         </View>
       }
     >
@@ -874,7 +889,7 @@ function QrScanModal() {
           when={Boolean(result())}
           else={
             <Text class="text-xs text-muted-foreground text-center">
-              Upload a photo containing a QR code or tap Test Sample QR to inspect decoding.
+              {statusMsg() || "Take a photo of a QR code or pick an image from your gallery to decode it."}
             </Text>
           }
         >

@@ -9,7 +9,6 @@ import {
   importFilesFromDevice,
   openModal,
   replayOnboarding,
-  seedDemoDocuments,
   settings,
   signatures,
   totalPageCount,
@@ -266,33 +265,44 @@ export function SettingsPage() {
               onPress={() => openModal({ type: "signature" })}
             />
           </View>
-          <View class="gap-2">
-            <Each of={signatures()} key={(s) => s.id}>
-              {(sig) => (
-                <View
-                  class="flex-row items-center justify-between px-3.5 py-2.5 rounded-[12px]"
-                  style={{
-                    backgroundColor: token("muted"),
-                    borderWidth: 1,
-                    borderColor: token("border"),
-                    borderCurve: "continuous",
-                  }}
-                >
-                  <View class="flex-row items-center gap-2.5">
-                    <Icon name="sign" size={17} color={token("foreground")} />
-                    <Text class="text-xs font-semibold text-foreground">{sig().name}</Text>
-                  </View>
-                  <View
-                    role="button"
-                    onPress={() => deleteSignature(sig().id)}
-                    class="p-1.5 rounded-lg active:opacity-70"
-                  >
-                    <Icon name="trash" size={15} color={token("destructive")} />
-                  </View>
-                </View>
-              )}
-            </Each>
-          </View>
+          <If
+            when={signatures().length > 0}
+            else={
+              <Text class="text-xs text-muted-foreground">
+                No saved signatures yet. Tap New Signature to draw one.
+              </Text>
+            }
+          >
+            {() => (
+              <View class="gap-2">
+                <Each of={signatures()} key={(s) => s.id}>
+                  {(sig) => (
+                    <View
+                      class="flex-row items-center justify-between px-3.5 py-2.5 rounded-[12px]"
+                      style={{
+                        backgroundColor: token("muted"),
+                        borderWidth: 1,
+                        borderColor: token("border"),
+                        borderCurve: "continuous",
+                      }}
+                    >
+                      <View class="flex-row items-center gap-2.5">
+                        <Icon name="sign" size={17} color={token("foreground")} />
+                        <Text class="text-xs font-semibold text-foreground">{sig().name}</Text>
+                      </View>
+                      <View
+                        role="button"
+                        onPress={() => deleteSignature(sig().id)}
+                        class="p-1.5 rounded-lg active:opacity-70"
+                      >
+                        <Icon name="trash" size={15} color={token("destructive")} />
+                      </View>
+                    </View>
+                  )}
+                </Each>
+              </View>
+            )}
+          </If>
         </GlassPanel>
 
         {/* Local Vault & Backup */}
@@ -304,7 +314,6 @@ export function SettingsPage() {
           <View class="flex-row flex-wrap gap-2">
             <AppButton label="Export Backup" size="sm" icon="download" onPress={() => exportLocalBackup()} />
             <AppButton label="Import Backup" size="sm" variant="secondary" icon="upload" onPress={() => importFilesFromDevice()} />
-            <AppButton label="Sample Docs" size="sm" variant="outline" icon="sparkles" onPress={() => seedDemoDocuments()} />
             <AppButton label="Clear Vault" size="sm" variant="ghost" icon="trash" onPress={() => clearAllDocuments()} />
           </View>
         </GlassPanel>

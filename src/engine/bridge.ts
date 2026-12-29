@@ -9,7 +9,6 @@ import type {
   FilterPreset,
   PdfPageSize,
   PlacedSignature,
-  SampleKind,
   ScanDocument,
   ScanPage,
   WatermarkConfig,
@@ -250,46 +249,6 @@ export async function openLiveCamera(): Promise<CameraResult> {
     return { available: false, reason: "Camera unavailable in this browser" };
   }
   return res;
-}
-
-export interface SampleScanResult {
-  title: string;
-  ocrText: string;
-  dataUrl: string;
-  width: number;
-  height: number;
-  byteSize: number;
-  crop: CropQuad;
-}
-
-export async function createSampleScan(kind: SampleKind): Promise<SampleScanResult> {
-  const res = await callHost<SampleScanResult>("leafscan.createSampleScan", { kind });
-  if (res) return res;
-
-  const titles: Record<SampleKind, string> = {
-    invoice: "Invoice #LS-2026-084",
-    notes: "Lecture Notes — Computer Vision",
-    nda: "Mutual NDA Agreement",
-    whiteboard: "Sprint Architecture Whiteboard",
-    "id-front": "ID Card (Front)",
-    "id-back": "ID Card (Back)",
-    formula: "Linear Algebra & Homography Notes",
-  };
-  const title = titles[kind] || "Sample Scan";
-  return {
-    title,
-    ocrText: `${title}\nScanned cleanly with Leafscan Open Source.`,
-    dataUrl: makeFallbackSvgDataUrl(title),
-    width: 600,
-    height: 820,
-    byteSize: 18400,
-    crop: {
-      tl: { x: 0.09, y: 0.08 },
-      tr: { x: 0.91, y: 0.06 },
-      br: { x: 0.93, y: 0.92 },
-      bl: { x: 0.08, y: 0.94 },
-    },
-  };
 }
 
 export async function detectEdges(dataUrl: string): Promise<CropQuad> {
