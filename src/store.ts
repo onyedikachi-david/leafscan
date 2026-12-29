@@ -39,6 +39,7 @@ const STORAGE_KEY_DOCS = "leafscan.docs.v1";
 const STORAGE_KEY_FOLDERS = "leafscan.folders.v1";
 const STORAGE_KEY_SIGS = "leafscan.sigs.v1";
 const STORAGE_KEY_SETTINGS = "leafscan.settings.v1";
+const STORAGE_KEY_ONBOARDED = "leafscan.onboarded.v1";
 
 let idCounter = 1;
 export function nextId(prefix: string): string {
@@ -173,6 +174,7 @@ export type ActiveModal =
   | { type: "pick-doc"; tool: ToolId; title: string; subtitle: string };
 
 const _activeModal = signal<ActiveModal>(null);
+const _showOnboarding = signal<boolean>(true);
 
 // --- Public Read Accessors ---
 export const activeTab = () => _activeTab();
@@ -187,6 +189,20 @@ export const busyMessage = () => _busyMessage();
 export const toasts = () => _toasts();
 export const scanEditor = () => _scanEditor();
 export const activeModal = () => _activeModal();
+export const showOnboarding = () => _showOnboarding();
+
+export async function completeOnboarding() {
+  _showOnboarding.set(false);
+  try {
+    await Storage.setItem(STORAGE_KEY_ONBOARDED, "1");
+  } catch {}
+}
+
+export function replayOnboarding() {
+  _activeDocId.set(null);
+  _activeModal.set(null);
+  _showOnboarding.set(true);
+}
 
 export const activeDocument = computed(() => {
   const id = _activeDocId();
@@ -252,6 +268,10 @@ export async function initStore() {
   initialized = true;
 
   try {
+    const onboarded = await Storage.getItem(STORAGE_KEY_ONBOARDED);
+    if (onboarded === "1") {
+      _showOnboarding.set(false);
+    }
     const savedSettings = await Storage.getItem(STORAGE_KEY_SETTINGS);
     if (savedSettings) {
       const parsed = JSON.parse(savedSettings) as Partial<AppSettings>;

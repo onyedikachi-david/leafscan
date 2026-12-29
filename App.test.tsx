@@ -1,10 +1,21 @@
 import { expect, open, test } from "nsh/test";
-import { buildPdfBytes } from "./src/engine/pdf";
 import { FULL_CROP } from "./src/engine/bridge";
+import { buildPdfBytes } from "./src/engine/pdf";
 import type { ScanPage } from "./src/types";
 
-test("navigates across Home, Files, Tools, and Me tabs", async () => {
+test("walks through no-login Liquid Glass onboarding and navigates all 4 tabs", async () => {
   const app = await open("./App.tsx");
+  expect(app.texts()).toContain("Paper, turned into light.");
+  expect(app.texts()).toContain("No Login Ever");
+
+  await app.press("id:onboarding-next");
+  expect(app.texts()).toContain("Pick your signature scan look");
+  await app.press("id:onboard-filter-bw");
+
+  await app.press("id:onboarding-next");
+  expect(app.texts()).toContain("Choose your Liquid Glass");
+  await app.press("id:onboarding-next");
+
   expect(app.texts()).toContain("Smart Scan");
   expect(app.texts()).toContain("Recents");
 
@@ -18,11 +29,13 @@ test("navigates across Home, Files, Tools, and Me tabs", async () => {
 
   await app.press("id:nav-settings");
   expect(app.texts()).toContain("Leafscan");
-  expect(app.texts()).toContain("Apache-2.0");
+  expect(app.texts()).toContain("No Login");
 });
 
 test("captures a sample scan, switches filters, and saves to vault", async () => {
   const app = await open("./App.tsx");
+  await app.press("id:onboarding-skip");
+
   await app.press("id:home-smart-scan");
   expect(app.texts()).toContain("New Document Scan");
 

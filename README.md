@@ -6,15 +6,16 @@ Zero ads, zero forced watermarks, zero paywalls — 100% local document scanning
 
 ## Highlights
 
-- **4-Tab Mobile & Desktop Workspace**: `Home`, `Files` (folders, filters, grid/list view, multi-select batch Merge/Delete), `Tools` (Scan, Import, Convert, Edit, Utilities), and `Me` (Light/Dark theme, scan defaults, signature manager, local JSON backup).
+- **Sculpted Liquid Glass UI + WGSL Aurora Shader**: Built with NSH's native `glassEffect`, optical `backdropFilter`, specular rims, and a GPU WGSL botanical aurora backdrop supporting **Daylight Pearl** (light) and **Obsidian Jade** (dark) modes.
+- **No Login · Creative Interactive Onboarding**: Zero accounts, zero sign-in walls, zero tracking. First launch opens a 3-step interactive Liquid Glass onboarding flow (animated optical scan prism, live filter taste picker, live Daylight/Obsidian glass switcher).
+- **Zero-Bloat Hybrid On-Device OCR**: Adds **0 KB** to initial app size — lazy-loads `tesseract.js` WASM + language data on first OCR tap (cached locally) on Web, and invokes OS-native OCR (`LeafscanCv.recognizeText`) on native targets.
+- **4-Tab Mobile & Desktop Workspace**: `Home`, `Files` (folders, filters, grid/list view, multi-select batch Merge/Delete), `Tools` (Scan, Import, Convert, Edit, Utilities), and `Me` (atmosphere switcher, Replay Intro, scan defaults, signature manager, local JSON backup).
 - **Native Rust Computer Vision (`ext/leafscan-cv/`)**: Pure-Rust `nshm` crate linked natively on iOS, Android, macOS, Linux, and Windows (`nsh-core` + `image`), running off the UI thread via `blocking(...)`:
   - Exact 8×8 projective homography solver & bilinear perspective dewarp
   - Automatic paper-corner edge detection
   - Adaptive document filters (`Original`, `Magic Color`, `B&W Doc`, `Grayscale`, `Lighten`, `Whiteboard`) + brightness/contrast/rotation
   - Vector ink signature compositing, Smart Erase white-out boxes, A4 ID Card 2-in-1 composer, and vertical long-image stitching
-- **Browser Web Host (`host.js`)**: Keeps Web builds fast and light by running the matching Canvas 2D CV pipeline in the browser without shipping heavy WASM CV blobs.
 - **Pure PDF 1.4 Binary Engine (`src/engine/pdf.ts`)**: Generates multi-page A4/Letter/Fit PDFs natively with zero third-party dependencies, plus **Merge PDFs**, **Extract Pages**, **Reorder Pages**, **Compress PDF**, and **PIN Lock**.
-- **Handwritten Signatures, Watermarks & Exports**: Draw reusable ink signatures on an interactive Canvas pad, stamp diagonal/tiled watermarks, and export to `.pdf`, Long `.png`, `.jpg`, `.doc`, `.csv`, `.txt`, or Print.
 
 ## Quick Start
 

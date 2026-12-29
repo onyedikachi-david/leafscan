@@ -18,6 +18,7 @@ import {
   setSearchQuery,
 } from "../store";
 import { Icon } from "../ui/Icons";
+import { GlassPanel } from "../ui/LiquidGlass";
 import { AppButton } from "../ui/Primitives";
 
 export function FilesPage() {
@@ -72,220 +73,232 @@ export function FilesPage() {
   const folderDocCount = (folderId: string) => documents().filter((d) => d.folderId === folderId).length;
 
   return (
-    <Scroll class="flex-1 bg-background" contentStyle={{ paddingBottom: 104 }}>
-      {/* Top Bar */}
-      <View class="px-4 pt-4 pb-3 bg-card border-b border-border gap-3">
+    <Scroll class="flex-1 bg-transparent" contentStyle={{ paddingBottom: 112 }}>
+      <View class="px-4 pt-4 gap-3.5">
+        {/* Floating Liquid Glass Header & Search */}
         <View class="flex-row items-center gap-2.5">
-          <View class="flex-row items-center gap-2">
-            <View class="w-8 h-8 rounded-full bg-pill-emerald items-center justify-center">
-              <Icon name="shield" size={16} color={token("pill-emerald-fg")} />
-            </View>
+          <GlassPanel elevation="regular" class="flex-row items-center gap-2 px-3.5 h-10 rounded-full">
+            <Icon name="shield" size={16} color={token("primary")} />
             <Text class="text-sm font-bold text-foreground">Local Vault</Text>
-          </View>
-          <View class="flex-1 flex-row items-center gap-2 px-3.5 h-9 rounded-full bg-input">
+          </GlassPanel>
+          <GlassPanel
+            elevation="strong"
+            class="flex-1 flex-row items-center gap-2 px-3.5 h-10 rounded-full"
+          >
             <Icon name="search" size={15} color={token("muted-foreground")} />
             <Input
               value={searchQuery()}
               onChange={(e) => setSearchQuery(e.value)}
-              placeholder="Search"
+              placeholder="Search files"
               class="flex-1 text-sm text-foreground bg-transparent"
             />
-          </View>
+          </GlassPanel>
         </View>
 
-        {/* 3 Quick Cards matching CamScanner Files */}
+        {/* 3 Liquid Glass Quick Cards */}
         <View class="flex-row gap-2.5">
-          <View
+          <GlassPanel
             role="button"
+            elevation="regular"
             onPress={() => launchTool("import-files")}
-            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl bg-background border border-border active:bg-muted"
+            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl"
           >
-            <Icon name="folder" size={24} color={token("pill-blue-fg")} />
-            <Text class="text-xs font-medium text-foreground">Import Files</Text>
-          </View>
-          <View
+            <Icon name="folder" size={23} color={token("pill-blue-fg")} />
+            <Text class="text-xs font-semibold text-foreground">Import Files</Text>
+          </GlassPanel>
+          <GlassPanel
             role="button"
+            elevation="regular"
             onPress={() => launchTool("import-images")}
-            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl bg-background border border-border active:bg-muted"
+            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl"
           >
-            <Icon name="image" size={24} color={token("pill-emerald-fg")} />
-            <Text class="text-xs font-medium text-foreground">Import Images</Text>
-          </View>
-          <View
+            <Icon name="image" size={23} color={token("pill-emerald-fg")} />
+            <Text class="text-xs font-semibold text-foreground">Import Images</Text>
+          </GlassPanel>
+          <GlassPanel
             role="button"
             testID="files-create-folder"
+            elevation="regular"
             onPress={() => openModal({ type: "create-folder" })}
-            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl bg-background border border-border active:bg-muted"
+            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl"
           >
-            <Icon name="folder-plus" size={24} color={token("pill-blue-fg")} />
-            <Text class="text-xs font-medium text-foreground">Create Folder</Text>
-          </View>
+            <Icon name="folder-plus" size={23} color={token("pill-cyan-fg")} />
+            <Text class="text-xs font-semibold text-foreground">Create Folder</Text>
+          </GlassPanel>
         </View>
-      </View>
 
-      {/* Folder Breadcrumb if inside folder */}
-      <If when={Boolean(currentFolder())}>
-        {() => (
-          <View class="px-4 pt-3 flex-row items-center justify-between">
-            <View
+        {/* Folder Breadcrumb if inside folder */}
+        <If when={Boolean(currentFolder())}>
+          {() => (
+            <View class="flex-row items-center justify-between">
+              <GlassPanel
+                role="button"
+                elevation="regular"
+                onPress={() => setActiveFolderId(null)}
+                class="flex-row items-center gap-1.5 py-1.5 px-3.5 rounded-full"
+              >
+                <Icon name="back" size={15} color={token("foreground")} />
+                <Text class="text-xs font-semibold text-foreground">
+                  All Files / {currentFolder()?.name}
+                </Text>
+              </GlassPanel>
+              <If when={!currentFolder()?.system}>
+                {() => (
+                  <GlassPanel
+                    role="button"
+                    elevation="subtle"
+                    onPress={() => currentFolder() && deleteFolder(currentFolder()!.id)}
+                    class="px-3 py-1.5 rounded-full"
+                  >
+                    <Text class="text-xs font-semibold text-destructive">Delete Folder</Text>
+                  </GlassPanel>
+                )}
+              </If>
+            </View>
+          )}
+        </If>
+
+        {/* Filter / Sort / Grid / Multi-select Glass Pill Bar */}
+        <View class="flex-row items-center justify-between pt-1">
+          <GlassPanel
+            role="button"
+            elevation="regular"
+            onPress={cycleFilter}
+            class="py-1.5 px-3.5 rounded-full"
+          >
+            <Text class="text-xs font-bold text-foreground">{filterLabel()}</Text>
+          </GlassPanel>
+
+          <View class="flex-row items-center gap-2">
+            <GlassPanel
               role="button"
-              onPress={() => setActiveFolderId(null)}
-              class="flex-row items-center gap-1.5 py-1.5 px-3 rounded-xl bg-card border border-border active:bg-muted"
+              elevation="subtle"
+              onPress={cycleSort}
+              class="px-3 py-1.5 rounded-full"
             >
-              <Icon name="back" size={16} color={token("foreground")} />
-              <Text class="text-xs font-semibold text-foreground">
-                All Files / {currentFolder()?.name}
+              <Text class="text-xs font-semibold text-foreground/80">
+                Sort: {sortMode() === "date" ? "Date" : sortMode() === "name" ? "Name" : "Size"}
               </Text>
-            </View>
-            <If when={!currentFolder()?.system}>
-              {() => (
-                <View
-                  role="button"
-                  onPress={() => currentFolder() && deleteFolder(currentFolder()!.id)}
-                  class="px-2.5 py-1.5 rounded-xl bg-muted active:opacity-75"
-                >
-                  <Text class="text-xs font-medium text-destructive">Delete Folder</Text>
-                </View>
-              )}
-            </If>
-          </View>
-        )}
-      </If>
+            </GlassPanel>
 
-      {/* Filter / Sort / Grid / Multi-select Toolbar */}
-      <View class="px-4 pt-4 pb-2 flex-row items-center justify-between">
-        <View
-          role="button"
-          onPress={cycleFilter}
-          class="flex-row items-center gap-1.5 py-1 px-2.5 rounded-lg bg-card border border-border active:bg-muted"
-        >
-          <Text class="text-sm font-bold text-foreground">{filterLabel()}</Text>
+            <GlassPanel
+              role="button"
+              elevation="subtle"
+              accessibilityLabel="Toggle grid view"
+              onPress={() => viewMode.set(viewMode() === "list" ? "grid" : "list")}
+              class="w-9 h-9 rounded-full items-center justify-center"
+            >
+              <Icon name={viewMode() === "list" ? "grid" : "layers"} size={16} color={token("foreground")} />
+            </GlassPanel>
+
+            <GlassPanel
+              role="button"
+              elevation={selectMode() ? "strong" : "subtle"}
+              accessibilityLabel="Toggle multi-select"
+              onPress={() => {
+                const next = !selectMode();
+                selectMode.set(next);
+                if (!next) selectedIds.set([]);
+              }}
+              class="w-9 h-9 rounded-full items-center justify-center"
+              style={selectMode() ? { backgroundColor: token("primary") } : undefined}
+            >
+              <Icon
+                name="check"
+                size={16}
+                color={selectMode() ? token("primary-foreground") : token("foreground")}
+              />
+            </GlassPanel>
+          </View>
         </View>
 
-        <View class="flex-row items-center gap-1.5">
-          <View
-            role="button"
-            onPress={cycleSort}
-            class="px-2.5 py-1.5 rounded-lg bg-card border border-border active:bg-muted"
-          >
-            <Text class="text-xs font-medium text-muted-foreground">
-              Sort: {sortMode() === "date" ? "Date" : sortMode() === "name" ? "Name" : "Size"}
-            </Text>
-          </View>
+        {/* Batch Action Bar */}
+        <If when={selectMode()}>
+          {() => (
+            <GlassPanel
+              elevation="strong"
+              class="p-3 rounded-2xl flex-row items-center justify-between gap-2 flex-wrap"
+              style={{ borderColor: token("primary") }}
+            >
+              <Text class="text-xs font-bold text-primary">
+                {selectedIds().length} selected
+              </Text>
+              <View class="flex-row items-center gap-2">
+                <AppButton
+                  label="Merge PDF"
+                  size="sm"
+                  icon="merge"
+                  disabled={selectedIds().length < 2}
+                  onPress={async () => {
+                    await mergeDocuments(selectedIds(), `Merged (${selectedIds().length} docs)`);
+                    selectMode.set(false);
+                    selectedIds.set([]);
+                  }}
+                />
+                <AppButton
+                  label="Delete"
+                  size="sm"
+                  variant="danger"
+                  icon="trash"
+                  disabled={selectedIds().length === 0}
+                  onPress={async () => {
+                    for (const id of selectedIds()) await deleteDocument(id);
+                    selectMode.set(false);
+                    selectedIds.set([]);
+                  }}
+                />
+              </View>
+            </GlassPanel>
+          )}
+        </If>
 
-          <View
-            role="button"
-            accessibilityLabel="Toggle grid view"
-            onPress={() => viewMode.set(viewMode() === "list" ? "grid" : "list")}
-            class="w-8 h-8 rounded-lg bg-card border border-border items-center justify-center active:bg-muted"
-          >
-            <Icon name={viewMode() === "list" ? "grid" : "layers"} size={16} color={token("foreground")} />
-          </View>
-
-          <View
-            role="button"
-            accessibilityLabel="Toggle multi-select"
-            onPress={() => {
-              const next = !selectMode();
-              selectMode.set(next);
-              if (!next) selectedIds.set([]);
-            }}
-            class={`w-8 h-8 rounded-lg border items-center justify-center ${
-              selectMode() ? "bg-primary border-primary" : "bg-card border-border"
-            }`}
-          >
-            <Icon
-              name="check"
-              size={16}
-              color={selectMode() ? token("primary-foreground") : token("foreground")}
-            />
-          </View>
-        </View>
-      </View>
-
-      {/* Batch Action Bar when multi-selecting */}
-      <If when={selectMode()}>
-        {() => (
-          <View class="mx-4 mb-3 p-3 rounded-2xl bg-secondary border border-primary/30 flex-row items-center justify-between gap-2 flex-wrap">
-            <Text class="text-xs font-semibold text-secondary-foreground">
-              {selectedIds().length} selected
-            </Text>
-            <View class="flex-row items-center gap-2">
-              <AppButton
-                label="Merge PDF"
-                size="sm"
-                icon="merge"
-                disabled={selectedIds().length < 2}
-                onPress={async () => {
-                  await mergeDocuments(selectedIds(), `Merged (${selectedIds().length} docs)`);
-                  selectMode.set(false);
-                  selectedIds.set([]);
-                }}
-              />
-              <AppButton
-                label="Delete"
-                size="sm"
-                variant="danger"
-                icon="trash"
-                disabled={selectedIds().length === 0}
-                onPress={async () => {
-                  for (const id of selectedIds()) await deleteDocument(id);
-                  selectMode.set(false);
-                  selectedIds.set([]);
-                }}
-              />
+        {/* Folders List */}
+        <If when={!activeFolderId()}>
+          {() => (
+            <View class="gap-2">
+              <Each of={folders()} key={(f) => f.id}>
+                {(folder) => (
+                  <GlassPanel
+                    role="button"
+                    testID={`folder-row-${folder().id}`}
+                    elevation="regular"
+                    onPress={() => setActiveFolderId(folder().id)}
+                    class="flex-row items-center justify-between px-4 py-3.5 rounded-2xl"
+                  >
+                    <View class="flex-row items-center gap-3">
+                      <View class="w-10 h-10 rounded-xl bg-pill-emerald items-center justify-center border border-glass-border">
+                        <Icon
+                          name={folder().icon === "signed" ? "sign" : "folder"}
+                          size={20}
+                          color={token("pill-emerald-fg")}
+                        />
+                      </View>
+                      <View>
+                        <Text class="text-sm font-bold text-foreground">{folder().name}</Text>
+                        <Text class="text-xs text-muted-foreground">
+                          {folderDocCount(folder().id)}{" "}
+                          {folderDocCount(folder().id) === 1 ? "document" : "documents"}
+                        </Text>
+                      </View>
+                    </View>
+                    <Icon name="chevron-right" size={18} color={token("muted-foreground")} />
+                  </GlassPanel>
+                )}
+              </Each>
             </View>
-          </View>
-        )}
-      </If>
+          )}
+        </If>
 
-      {/* Folders List (when at root level) */}
-      <If when={!activeFolderId()}>
-        {() => (
-          <View class="px-4 pt-1 pb-3 gap-2">
-            <Each of={folders()} key={(f) => f.id}>
-              {(folder) => (
-                <View
-                  role="button"
-                  testID={`folder-row-${folder().id}`}
-                  onPress={() => setActiveFolderId(folder().id)}
-                  class="flex-row items-center justify-between px-4 py-3.5 rounded-2xl bg-card border border-border active:bg-muted/60"
-                >
-                  <View class="flex-row items-center gap-3">
-                    <View class="w-10 h-10 rounded-xl bg-pill-emerald items-center justify-center">
-                      <Icon
-                        name={folder().icon === "signed" ? "sign" : "folder"}
-                        size={20}
-                        color={token("pill-emerald-fg")}
-                      />
-                    </View>
-                    <View>
-                      <Text class="text-sm font-semibold text-foreground">{folder().name}</Text>
-                      <Text class="text-xs text-muted-foreground">
-                        {folderDocCount(folder().id)}{" "}
-                        {folderDocCount(folder().id) === 1 ? "document" : "documents"}
-                      </Text>
-                    </View>
-                  </View>
-                  <Icon name="chevron-right" size={18} color={token("muted-foreground")} />
-                </View>
-              )}
-            </Each>
-          </View>
-        )}
-      </If>
-
-      {/* Documents List / Grid */}
-      <View class="px-4 pt-1">
+        {/* Documents List / Grid */}
         <If
           when={visibleDocs().length > 0}
           else={
-            <View class="items-center justify-center py-12 px-6 rounded-2xl bg-card border border-border">
+            <GlassPanel elevation="regular" class="items-center justify-center py-12 px-6 rounded-[26px]">
               <Text class="text-sm text-muted-foreground mb-3">
                 {activeFolderId() ? "This folder is empty" : "No documents yet"}
               </Text>
               <AppButton label="Scan new docs" variant="outline" icon="camera" onPress={() => openCaptureFlow()} />
-            </View>
+            </GlassPanel>
           }
         >
           {() => (

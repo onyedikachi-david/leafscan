@@ -8,6 +8,7 @@ import {
   formatBytes,
   importFilesFromDevice,
   openModal,
+  replayOnboarding,
   seedDemoDocuments,
   settings,
   signatures,
@@ -17,6 +18,7 @@ import {
 } from "../store";
 import type { CompressionTier, FilterPreset, PdfPageSize } from "../types";
 import { Icon } from "../ui/Icons";
+import { GlassPanel } from "../ui/LiquidGlass";
 import { AppButton, BadgePill } from "../ui/Primitives";
 
 const FILTER_OPTIONS: { id: FilterPreset; label: string }[] = [
@@ -40,95 +42,115 @@ const COMPRESSION_TIERS: { id: CompressionTier; label: string }[] = [
 
 export function SettingsPage() {
   return (
-    <Scroll class="flex-1 bg-background" contentStyle={{ paddingBottom: 100 }}>
+    <Scroll class="flex-1 bg-transparent" contentStyle={{ paddingBottom: 112 }}>
       <View class="px-4 pt-5 gap-4">
-        {/* Hero Card: Open Source & Privacy-First (replacing CamScanner ads/paywall!) */}
-        <View class="p-5 rounded-2xl bg-card border border-border gap-4">
+        {/* Hero Card: Zero-Login Open-Source Identity */}
+        <GlassPanel elevation="strong" class="p-5 rounded-[28px] gap-4">
           <View class="flex-row items-center gap-3.5">
-            <View class="w-13 h-13 rounded-2xl bg-primary items-center justify-center">
+            <View
+              class="w-14 h-14 rounded-2xl bg-primary items-center justify-center"
+              style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 22px rgba(12,166,120,0.32)" }}
+            >
               <Icon name="leaf" size={28} color={token("primary-foreground")} />
             </View>
-            <View class="flex-1 gap-0.5">
-              <View class="flex-row items-center gap-2">
+            <View class="flex-1 gap-1">
+              <View class="flex-row items-center gap-2 flex-wrap">
                 <Text class="text-lg font-bold text-foreground">Leafscan</Text>
                 <BadgePill label="Apache-2.0" tone="emerald" />
+                <BadgePill label="No Login" tone="cyan" />
               </View>
               <Text class="text-xs text-muted-foreground">
-                Open-source document scanner built with Native Shell (nsh). 100% local, zero watermarks, zero ads.
+                100% local-first document scanner in Liquid Glass. Zero accounts, zero ads, zero watermarks.
               </Text>
             </View>
           </View>
 
-          {/* 3-stat strip (replaces Cloud / Tasks / C-points) */}
+          {/* 3-stat glass strip */}
           <View class="flex-row gap-2.5">
-            <View class="flex-1 p-3 rounded-xl bg-background border border-border items-center">
+            <GlassPanel elevation="subtle" class="flex-1 p-3 rounded-2xl items-center">
               <Text class="text-lg font-bold text-foreground">{documents().length}</Text>
               <Text class="text-[11px] text-muted-foreground">Documents</Text>
-            </View>
-            <View class="flex-1 p-3 rounded-xl bg-background border border-border items-center">
+            </GlassPanel>
+            <GlassPanel elevation="subtle" class="flex-1 p-3 rounded-2xl items-center">
               <Text class="text-lg font-bold text-foreground">{totalPageCount()}</Text>
               <Text class="text-[11px] text-muted-foreground">Scanned Pages</Text>
-            </View>
-            <View class="flex-1 p-3 rounded-xl bg-background border border-border items-center">
+            </GlassPanel>
+            <GlassPanel elevation="subtle" class="flex-1 p-3 rounded-2xl items-center">
               <Text class="text-lg font-bold text-primary">{formatBytes(totalStorageBytes())}</Text>
               <Text class="text-[11px] text-muted-foreground">Local Vault</Text>
-            </View>
+            </GlassPanel>
           </View>
-        </View>
+        </GlassPanel>
 
-        {/* Appearance */}
-        <View class="p-4 rounded-2xl bg-card border border-border gap-3">
-          <Text class="text-sm font-bold text-foreground">Appearance</Text>
+        {/* Liquid Glass Atmosphere */}
+        <GlassPanel elevation="regular" class="p-4 rounded-[24px] gap-3">
+          <View class="flex-row items-center justify-between">
+            <Text class="text-sm font-bold text-foreground">Liquid Glass Atmosphere</Text>
+            <AppButton
+              testID="replay-onboarding-btn"
+              label="Replay Intro"
+              size="sm"
+              variant="secondary"
+              icon="sparkles"
+              onPress={() => replayOnboarding()}
+            />
+          </View>
           <View class="flex-row gap-2.5">
-            <View
+            <GlassPanel
               role="button"
               testID="theme-light-btn"
+              elevation={settings().themeMode === "light" ? "strong" : "subtle"}
               onPress={() => updateSettings({ themeMode: "light" })}
-              class={`flex-1 flex-row items-center justify-center gap-2 py-2.5 rounded-xl border ${
+              class="flex-1 flex-row items-center justify-center gap-2 py-3 rounded-2xl"
+              style={
                 settings().themeMode === "light"
-                  ? "bg-accent border-primary"
-                  : "bg-background border-border"
-              }`}
+                  ? { borderColor: token("primary"), borderWidth: 1.5 }
+                  : undefined
+              }
             >
               <Icon name="sun" size={17} color={token("primary")} />
-              <Text class="text-xs font-semibold text-foreground">Light Paper</Text>
-            </View>
-            <View
+              <Text class="text-xs font-bold text-foreground">Daylight Pearl</Text>
+            </GlassPanel>
+            <GlassPanel
               role="button"
               testID="theme-dark-btn"
+              elevation={settings().themeMode === "dark" ? "strong" : "subtle"}
               onPress={() => updateSettings({ themeMode: "dark" })}
-              class={`flex-1 flex-row items-center justify-center gap-2 py-2.5 rounded-xl border ${
+              class="flex-1 flex-row items-center justify-center gap-2 py-3 rounded-2xl"
+              style={
                 settings().themeMode === "dark"
-                  ? "bg-accent border-primary"
-                  : "bg-background border-border"
-              }`}
+                  ? { borderColor: token("primary"), borderWidth: 1.5 }
+                  : undefined
+              }
             >
               <Icon name="moon" size={17} color={token("primary")} />
-              <Text class="text-xs font-semibold text-foreground">Dark Studio</Text>
-            </View>
+              <Text class="text-xs font-bold text-foreground">Obsidian Jade</Text>
+            </GlassPanel>
           </View>
-        </View>
+        </GlassPanel>
 
         {/* Scan & PDF Defaults */}
-        <View class="p-4 rounded-2xl bg-card border border-border gap-4">
+        <GlassPanel elevation="regular" class="p-4 rounded-[24px] gap-4">
           <Text class="text-sm font-bold text-foreground">Scan & PDF Preferences</Text>
 
           <View class="gap-2">
-            <Text class="text-xs font-medium text-muted-foreground">Default Enhancement Filter</Text>
+            <Text class="text-xs font-semibold text-muted-foreground">Default Enhancement Filter</Text>
             <View class="flex-row flex-wrap gap-2">
               <Each of={FILTER_OPTIONS} key={(o) => o.id}>
                 {(opt) => (
-                  <View
+                  <GlassPanel
                     role="button"
+                    elevation={settings().defaultFilter === opt().id ? "strong" : "subtle"}
                     onPress={() => updateSettings({ defaultFilter: opt().id })}
-                    class={`px-3 py-1.5 rounded-full border ${
+                    class="px-3.5 py-1.5 rounded-full"
+                    style={
                       settings().defaultFilter === opt().id
-                        ? "bg-primary border-primary"
-                        : "bg-background border-border"
-                    }`}
+                        ? { backgroundColor: token("primary"), borderColor: token("primary") }
+                        : undefined
+                    }
                   >
                     <Text
-                      class={`text-xs font-semibold ${
+                      class={`text-xs font-bold ${
                         settings().defaultFilter === opt().id
                           ? "text-primary-foreground"
                           : "text-foreground"
@@ -136,57 +158,61 @@ export function SettingsPage() {
                     >
                       {opt().label}
                     </Text>
-                  </View>
+                  </GlassPanel>
                 )}
               </Each>
             </View>
           </View>
 
           <View class="gap-2">
-            <Text class="text-xs font-medium text-muted-foreground">Default PDF Page Size</Text>
+            <Text class="text-xs font-semibold text-muted-foreground">Default PDF Page Size</Text>
             <View class="flex-row gap-2">
               <Each of={PAGE_SIZES} key={(o) => o.id}>
                 {(opt) => (
-                  <View
+                  <GlassPanel
                     role="button"
+                    elevation={settings().defaultPageSize === opt().id ? "strong" : "subtle"}
                     onPress={() => updateSettings({ defaultPageSize: opt().id })}
-                    class={`flex-1 py-2 rounded-xl border items-center ${
+                    class="flex-1 py-2.5 rounded-2xl items-center"
+                    style={
                       settings().defaultPageSize === opt().id
-                        ? "bg-accent border-primary"
-                        : "bg-background border-border"
-                    }`}
+                        ? { borderColor: token("primary"), borderWidth: 1.5 }
+                        : undefined
+                    }
                   >
-                    <Text class="text-xs font-semibold text-foreground">{opt().label}</Text>
-                  </View>
+                    <Text class="text-xs font-bold text-foreground">{opt().label}</Text>
+                  </GlassPanel>
                 )}
               </Each>
             </View>
           </View>
 
           <View class="gap-2">
-            <Text class="text-xs font-medium text-muted-foreground">Default PDF Compression</Text>
+            <Text class="text-xs font-semibold text-muted-foreground">Default PDF Compression</Text>
             <View class="flex-row gap-2">
               <Each of={COMPRESSION_TIERS} key={(o) => o.id}>
                 {(opt) => (
-                  <View
+                  <GlassPanel
                     role="button"
+                    elevation={settings().defaultCompression === opt().id ? "strong" : "subtle"}
                     onPress={() => updateSettings({ defaultCompression: opt().id })}
-                    class={`flex-1 py-2 rounded-xl border items-center ${
+                    class="flex-1 py-2.5 rounded-2xl items-center"
+                    style={
                       settings().defaultCompression === opt().id
-                        ? "bg-accent border-primary"
-                        : "bg-background border-border"
-                    }`}
+                        ? { borderColor: token("primary"), borderWidth: 1.5 }
+                        : undefined
+                    }
                   >
-                    <Text class="text-xs font-semibold text-foreground">{opt().label}</Text>
-                  </View>
+                    <Text class="text-xs font-bold text-foreground">{opt().label}</Text>
+                  </GlassPanel>
                 )}
               </Each>
             </View>
           </View>
 
-          <View class="flex-row items-center justify-between pt-2 border-t border-border">
+          <View class="flex-row items-center justify-between pt-2.5 border-t border-glass-border">
             <View class="flex-1 pr-3">
-              <Text class="text-sm font-medium text-foreground">Auto-Detect Document Edges</Text>
+              <Text class="text-sm font-semibold text-foreground">Auto-Detect Document Edges</Text>
               <Text class="text-xs text-muted-foreground">
                 Automatically locate 4 corners on new imports
               </Text>
@@ -199,9 +225,9 @@ export function SettingsPage() {
             />
           </View>
 
-          <View class="flex-row items-center justify-between pt-2 border-t border-border">
+          <View class="flex-row items-center justify-between pt-2.5 border-t border-glass-border">
             <View class="flex-1 pr-3">
-              <Text class="text-sm font-medium text-foreground">Stamp Date & Time by Default</Text>
+              <Text class="text-sm font-semibold text-foreground">Stamp Date & Time by Default</Text>
               <Text class="text-xs text-muted-foreground">
                 Useful for field receipts and compliance logs
               </Text>
@@ -213,10 +239,10 @@ export function SettingsPage() {
               thumbClass="w-5 h-5 rounded-full bg-card checked:translate-x-5 transition-transform"
             />
           </View>
-        </View>
+        </GlassPanel>
 
         {/* Saved Signatures */}
-        <View class="p-4 rounded-2xl bg-card border border-border gap-3">
+        <GlassPanel elevation="regular" class="p-4 rounded-[24px] gap-3">
           <View class="flex-row items-center justify-between">
             <Text class="text-sm font-bold text-foreground">Saved Signatures ({signatures().length})</Text>
             <AppButton
@@ -230,7 +256,10 @@ export function SettingsPage() {
           <View class="gap-2">
             <Each of={signatures()} key={(s) => s.id}>
               {(sig) => (
-                <View class="flex-row items-center justify-between px-3.5 py-2.5 rounded-xl bg-background border border-border">
+                <GlassPanel
+                  elevation="subtle"
+                  class="flex-row items-center justify-between px-3.5 py-2.5 rounded-2xl"
+                >
                   <View class="flex-row items-center gap-2.5">
                     <Icon name="sign" size={18} color={token("primary")} />
                     <Text class="text-xs font-semibold text-foreground">{sig().name}</Text>
@@ -238,21 +267,21 @@ export function SettingsPage() {
                   <View
                     role="button"
                     onPress={() => deleteSignature(sig().id)}
-                    class="p-1.5 rounded-lg active:bg-muted"
+                    class="p-1.5 rounded-lg active:opacity-70"
                   >
                     <Icon name="trash" size={15} color={token("destructive")} />
                   </View>
-                </View>
+                </GlassPanel>
               )}
             </Each>
           </View>
-        </View>
+        </GlassPanel>
 
         {/* Local Vault & Backup */}
-        <View class="p-4 rounded-2xl bg-card border border-border gap-3">
+        <GlassPanel elevation="regular" class="p-4 rounded-[24px] gap-3">
           <Text class="text-sm font-bold text-foreground">Local Vault & Backup</Text>
           <Text class="text-xs text-muted-foreground">
-            Your scans stay strictly on your device. Export an encrypted-ready JSON snapshot or restore anytime.
+            No login or cloud account needed. Your scans stay strictly on this device; export or restore a JSON vault anytime.
           </Text>
           <View class="flex-row flex-wrap gap-2">
             <AppButton label="Export Backup" size="sm" icon="download" onPress={() => exportLocalBackup()} />
@@ -260,15 +289,15 @@ export function SettingsPage() {
             <AppButton label="Load Sample Docs" size="sm" variant="outline" icon="sparkles" onPress={() => seedDemoDocuments()} />
             <AppButton label="Clear Vault" size="sm" variant="ghost" icon="trash" onPress={() => clearAllDocuments()} />
           </View>
-        </View>
+        </GlassPanel>
 
-        {/* Platform & Build Info */}
-        <View class="p-4 rounded-2xl bg-card border border-border gap-1.5">
-          <Text class="text-xs font-bold text-foreground">Built with Native Shell (nsh)</Text>
+        {/* Platform & Engine Info */}
+        <GlassPanel elevation="subtle" class="p-4 rounded-2xl gap-1.5">
+          <Text class="text-xs font-bold text-foreground">Built with Native Shell (nsh) + Rust</Text>
           <Text class="text-xs text-muted-foreground">
-            Single TSX codebase targeting Web, iOS, Android, macOS, Windows, and Linux. Licensed under Apache-2.0.
+            Single Liquid Glass TSX codebase targeting Web, iOS, Android, macOS, Windows, and Linux with native Rust CV (leafscan-cv) and zero-bloat on-demand OCR.
           </Text>
-        </View>
+        </GlassPanel>
       </View>
     </Scroll>
   );

@@ -2,6 +2,7 @@ import { Image, Text, token, View } from "nsh";
 import { docTotalBytes, exportDocAsPdf, formatBytes, formatDate, openDocument } from "../store";
 import type { ScanDocument } from "../types";
 import { Icon } from "../ui/Icons";
+import { GlassPanel } from "../ui/LiquidGlass";
 import { BadgePill } from "../ui/Primitives";
 
 export function DocumentCard(props: {
@@ -27,22 +28,27 @@ export function DocumentCard(props: {
     <If
       when={isGrid()}
       else={
-        <View
+        <GlassPanel
           testID={`doc-card-${props.doc.id}`}
-          class={`flex-row items-center gap-3 p-3 rounded-2xl bg-card border ${
-            props.selected ? "border-primary bg-accent/40" : "border-border"
-          }`}
+          elevation="regular"
+          class="flex-row items-center gap-3 p-3 rounded-2xl"
+          style={
+            props.selected
+              ? { borderColor: token("primary"), borderWidth: 1.5 }
+              : undefined
+          }
         >
           <View
             role="button"
             onPress={handlePress}
-            class="flex-1 flex-row items-center gap-3.5 active:opacity-80"
+            activeStyle={{ opacity: 0.85 }}
+            class="flex-1 flex-row items-center gap-3.5"
           >
             <If when={Boolean(props.selectable)}>
               {() => (
                 <View
                   class={`w-5 h-5 rounded-md border items-center justify-center ${
-                    props.selected ? "bg-primary border-primary" : "border-muted-foreground/50 bg-background"
+                    props.selected ? "bg-primary border-primary" : "border-muted-foreground/50 bg-glass-subtle"
                   }`}
                 >
                   <If when={Boolean(props.selected)}>
@@ -53,8 +59,12 @@ export function DocumentCard(props: {
             </If>
 
             <View
-              class="rounded-xl overflow-hidden bg-muted border border-border items-center justify-center"
-              style={{ width: 54, height: 70 }}
+              class="rounded-xl overflow-hidden bg-glass-strong border border-glass-border items-center justify-center"
+              style={{
+                width: 56,
+                height: 72,
+                boxShadow: "0 4px 12px rgba(8, 28, 22, 0.09)",
+              }}
             >
               <If
                 when={!props.doc.lockedPin && Boolean(thumb())}
@@ -63,7 +73,7 @@ export function DocumentCard(props: {
                 {() => (
                   <Image
                     src={thumb()}
-                    style={{ width: 54, height: 70, objectFit: "cover" }}
+                    style={{ width: 56, height: 72, objectFit: "cover" }}
                   />
                 )}
               </If>
@@ -71,7 +81,7 @@ export function DocumentCard(props: {
 
             <View class="flex-1 gap-1">
               <View class="flex-row items-center gap-1.5">
-                <Text class="text-sm font-semibold text-foreground flex-1 line-clamp-1">
+                <Text class="text-sm font-bold text-foreground flex-1 line-clamp-1">
                   {props.doc.title}
                 </Text>
                 <If when={Boolean(props.doc.lockedPin)}>
@@ -99,32 +109,35 @@ export function DocumentCard(props: {
 
           <If when={!props.selectable}>
             {() => (
-              <View
+              <GlassPanel
                 role="button"
+                elevation="subtle"
                 accessibilityLabel={`Export ${props.doc.title} as PDF`}
                 onPress={() => exportDocAsPdf(props.doc.id)}
-                class="px-2.5 py-2 rounded-xl bg-secondary items-center justify-center active:opacity-80"
+                class="w-10 h-10 rounded-full items-center justify-center"
               >
-                <Icon name="download" size={16} color={token("secondary-foreground")} />
-              </View>
+                <Icon name="download" size={17} color={token("primary")} />
+              </GlassPanel>
             )}
           </If>
-        </View>
+        </GlassPanel>
       }
     >
       {() => (
-        <View
+        <GlassPanel
           role="button"
           testID={`doc-card-${props.doc.id}`}
+          elevation="regular"
           onPress={handlePress}
-          class={`rounded-2xl bg-card border overflow-hidden active:opacity-90 ${
-            props.selected ? "border-primary" : "border-border"
-          }`}
-          style={{ width: "48%" }}
+          class="rounded-2xl overflow-hidden"
+          style={{
+            width: "48%",
+            ...(props.selected ? { borderColor: token("primary"), borderWidth: 1.5 } : {}),
+          }}
         >
           <View
-            class="w-full bg-muted items-center justify-center relative"
-            style={{ height: 150 }}
+            class="w-full bg-glass-subtle items-center justify-center relative"
+            style={{ height: 152 }}
           >
             <If
               when={!props.doc.lockedPin && Boolean(thumb())}
@@ -133,13 +146,18 @@ export function DocumentCard(props: {
               {() => (
                 <Image
                   src={thumb()}
-                  style={{ width: "100%", height: 150, objectFit: "cover" }}
+                  style={{ width: "100%", height: 152, objectFit: "cover" }}
                 />
               )}
             </If>
             <View
-              class="absolute px-2 py-0.5 rounded-full"
-              style={{ right: 8, bottom: 8, backgroundColor: "rgba(15, 23, 20, 0.72)" }}
+              class="absolute px-2.5 py-0.5 rounded-full"
+              style={{
+                right: 8,
+                bottom: 8,
+                backgroundColor: "rgba(9, 20, 17, 0.72)",
+                backdropFilter: "blur(10px)",
+              }}
             >
               <Text class="text-[10px] font-semibold text-surface-dark-fg">
                 {pageCount()} {pageCount() === 1 ? "pg" : "pgs"}
@@ -147,14 +165,14 @@ export function DocumentCard(props: {
             </View>
           </View>
           <View class="p-3 gap-1">
-            <Text class="text-xs font-semibold text-foreground line-clamp-1">
+            <Text class="text-xs font-bold text-foreground line-clamp-1">
               {props.doc.title}
             </Text>
             <Text class="text-[11px] text-muted-foreground line-clamp-1">
               {formatDate(props.doc.updatedAt)} · {formatBytes(docTotalBytes(props.doc))}
             </Text>
           </View>
-        </View>
+        </GlassPanel>
       )}
     </If>
   );

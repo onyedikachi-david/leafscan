@@ -47,7 +47,11 @@
     }
   },
   "web": {
-    "host": "./host.js"
+    "host": "./host.js",
+    "connect": [
+      "cdn.jsdelivr.net",
+      "tessdata.projectnaptha.com"
+    ]
   },
   "fileTypes": [
     {

@@ -367,3 +367,42 @@ export async function scanBarcodeFromImage(dataUrl?: string): Promise<{ detected
     }
   );
 }
+
+export interface OcrResult {
+  ok: boolean;
+  engine: string;
+  text: string;
+  confidence: number;
+  error?: string;
+}
+
+export function onOcrProgress(listener: (info: { status: string; progress: number }) => void): () => void {
+  try {
+    return host.on("ocr.progress", (payload: unknown) => {
+      const p = payload as { status?: string; progress?: number };
+      listener({ status: p?.status || "Working...", progress: p?.progress ?? 0 });
+    });
+  } catch {
+    return () => {};
+  }
+}
+
+export async function runOnDeviceOcr(dataUrl: string, lang = "eng"): Promise<OcrResult> {
+  if (platform.os !== "web" && dataUrl.includes(";base64,")) {
+    try {
+      const json = await LeafscanCv.recognizeText(dataUrl, lang);
+      return JSON.parse(json) as OcrResult;
+    } catch {
+      // Fall through to host/fallback
+    }
+  }
+  const res = await callHost<OcrResult>("leafscan.runOcr", { dataUrl, lang });
+  if (res) return res;
+  return {
+    ok: false,
+    engine: "offline-fallback",
+    text: "",
+    confidence: 0,
+    error: "On-device OCR runs locally when online once to cache language data or on native OS OCR.",
+  };
+}

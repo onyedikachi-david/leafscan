@@ -1052,7 +1052,71 @@ async function scanBarcode(dataUrl) {
   };
 }
 
-export async function createHost(_player) {
+let tesseractScriptPromise = null;
+let cachedOcrWorker = null;
+
+function loadTesseractScript() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (tesseractScriptPromise) return tesseractScriptPromise;
+  tesseractScriptPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.async = true;
+    s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Tesseract unavailable")));
+    s.onerror = () => {
+      tesseractScriptPromise = null;
+      reject(new Error("Could not fetch lazy OCR engine (offline or blocked)"));
+    };
+    document.head.appendChild(s);
+  });
+  return tesseractScriptPromise;
+}
+
+async function runOnDeviceOcr(player, dataUrl, lang = "eng") {
+  const emit = (status, progress) => {
+    try {
+      player?.hostEvent?.("ocr.progress", { status, progress });
+    } catch {}
+  };
+  emit("Loading on-demand OCR engine (~2 MB cached once)...", 0.08);
+  try {
+    const Tesseract = await loadTesseractScript();
+    if (!cachedOcrWorker) {
+      emit("Initializing local WASM OCR worker...", 0.25);
+      cachedOcrWorker = await Tesseract.createWorker(lang || "eng", 1, {
+        logger: (m) => {
+          if (m && typeof m.progress === "number") {
+            const label =
+              m.status === "recognizing text"
+                ? `Recognizing text (${Math.round(m.progress * 100)}%)...`
+                : `Preparing OCR (${m.status || "working"})...`;
+            emit(label, 0.25 + m.progress * 0.72);
+          }
+        },
+      });
+    }
+    emit("Recognizing document text locally...", 0.45);
+    const { data } = await cachedOcrWorker.recognize(dataUrl);
+    emit("Done", 1);
+    return {
+      ok: true,
+      engine: "tesseract-wasm-lazy",
+      text: (data?.text || "").trim(),
+      confidence: Math.round(data?.confidence || 0),
+    };
+  } catch (err) {
+    emit("Offline fallback", 1);
+    return {
+      ok: false,
+      engine: "offline-fallback",
+      error: err?.message || "OCR unavailable offline",
+      text: "",
+      confidence: 0,
+    };
+  }
+}
+
+export async function createHost(player) {
   const handlers = new Map([
     ["leafscan.ping", () => ({ ok: true, platform: "web" })],
     ["leafscan.pickImages", (args) => pickLocalFiles("image/*", args?.multiple !== false)],
@@ -1086,6 +1150,7 @@ export async function createHost(_player) {
     ],
     ["leafscan.printPages", (args) => printPages(args.title, args.urls || [])],
     ["leafscan.scanBarcode", (args) => scanBarcode(args?.dataUrl)],
+    ["leafscan.runOcr", (args) => runOnDeviceOcr(player, args.dataUrl, args.lang)],
   ]);
 
   return {

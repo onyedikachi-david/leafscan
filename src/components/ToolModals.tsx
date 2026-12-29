@@ -1,6 +1,6 @@
 import { Canvas, Clipboard, Image, signal, Text, token, View } from "nsh";
 import { Input, Switch } from "nsh/base";
-import { createSampleScan, pickImages, scanBarcodeFromImage } from "../engine/bridge";
+import { createSampleScan, onOcrProgress, pickImages, runOnDeviceOcr, scanBarcodeFromImage } from "../engine/bridge";
 import {
   activeModal,
   applyEraseBoxesToPage,
@@ -326,16 +326,55 @@ function SmartEraseModal(props: { docId: string; pageId: string }) {
 function OcrModal(props: { docId: string; pageId: string }) {
   const doc = () => documents().find((d) => d.id === props.docId);
   const page = () => doc()?.pages.find((p) => p.id === props.pageId);
-  const text = signal(page()?.ocrText || "No text recognized yet — type or paste extracted text here.");
+  const text = signal(page()?.ocrText || "Tap 'Run On-Device OCR' to extract text from this scan locally.");
+  const running = signal(false);
+  const progressLabel = signal("");
+  const progressPct = signal(0);
+  const engineTag = signal("Zero-Bloat Hybrid OCR");
+
+  const triggerRealOcr = async () => {
+    const p = page();
+    if (!p || running()) return;
+    running.set(true);
+    progressPct.set(10);
+    progressLabel.set("Starting on-device OCR...");
+    const off = onOcrProgress((info) => {
+      progressLabel.set(info.status);
+      progressPct.set(Math.round(Math.max(5, Math.min(100, info.progress * 100))));
+    });
+    try {
+      const res = await runOnDeviceOcr(p.processedUrl, "eng");
+      if (res.ok && res.text) {
+        text.set(res.text);
+        engineTag.set(`${res.engine} · ${res.confidence}% conf`);
+        await updatePageOcrText(props.docId, props.pageId, res.text);
+        showToast("On-device OCR complete");
+      } else {
+        engineTag.set("Cached / Manual OCR");
+        showToast(res.error || "Using existing page text (offline)", "info");
+      }
+    } finally {
+      off();
+      running.set(false);
+    }
+  };
 
   return (
     <ModalOverlay
-      title="Extract Text (OCR)"
-      subtitle={`Recognized text from "${doc()?.title ?? ""}" — editable & exportable`}
+      title="Extract Text (On-Device OCR)"
+      subtitle={`Runs locally with 0 KB initial app bloat · "${doc()?.title ?? ""}"`}
       onClose={() => closeModal()}
       footer={
         <View class="flex-row flex-wrap justify-between gap-2">
-          <View class="flex-row gap-2">
+          <View class="flex-row flex-wrap gap-2">
+            <AppButton
+              testID="run-ocr-btn"
+              label={running() ? "Recognizing..." : "Run On-Device OCR"}
+              size="sm"
+              icon="sparkles"
+              disabled={running()}
+              onPress={triggerRealOcr}
+            />
             <AppButton
               label="Copy"
               size="sm"
@@ -350,20 +389,20 @@ function OcrModal(props: { docId: string; pageId: string }) {
               }}
             />
             <AppButton
-              label="Export .txt"
+              label=".txt"
               size="sm"
               variant="outline"
               onPress={() => doc() && exportDocConverted(doc()!.id, "txt")}
             />
             <AppButton
-              label="Export .doc"
+              label=".doc"
               size="sm"
               variant="outline"
               onPress={() => doc() && exportDocConverted(doc()!.id, "word")}
             />
           </View>
           <AppButton
-            label="Save Text"
+            label="Save"
             size="sm"
             icon="check"
             onPress={async () => {
@@ -374,17 +413,35 @@ function OcrModal(props: { docId: string; pageId: string }) {
         </View>
       }
     >
-      <View class="gap-2.5">
-        <View class="flex-row items-center gap-2">
-          <BadgePill label="Local OCR Engine" tone="emerald" />
+      <View class="gap-3">
+        <View class="flex-row items-center justify-between flex-wrap gap-2">
+          <BadgePill label={engineTag()} tone="emerald" />
           <Text class="text-xs text-muted-foreground">{text().split(/\s+/).filter(Boolean).length} words</Text>
         </View>
+
+        <If when={running()}>
+          {() => (
+            <View class="p-3 rounded-2xl bg-glass-subtle border border-glass-border gap-2">
+              <View class="flex-row items-center justify-between">
+                <Text class="text-xs font-semibold text-foreground">{progressLabel()}</Text>
+                <Text class="text-xs font-bold text-primary">{progressPct()}%</Text>
+              </View>
+              <View class="w-full h-2 rounded-full bg-muted overflow-hidden">
+                <View
+                  class="h-full rounded-full bg-primary"
+                  style={{ width: `${progressPct()}%` }}
+                />
+              </View>
+            </View>
+          )}
+        </If>
+
         <Input
           multiline
           value={text()}
           onChange={(e) => text.set(e.value)}
-          class="p-3.5 rounded-xl bg-input text-sm text-foreground"
-          style={{ minHeight: 220 }}
+          class="p-3.5 rounded-2xl bg-input border border-glass-border text-sm text-foreground"
+          style={{ minHeight: 210 }}
         />
       </View>
     </ModalOverlay>
@@ -888,70 +945,107 @@ function WhatsNewModal() {
 
 export function ActiveModalHost() {
   const modal = () => activeModal();
+  const isType = <T extends NonNullable<ReturnType<typeof activeModal>>["type"]>(
+    t: T,
+  ): Extract<NonNullable<ReturnType<typeof activeModal>>, { type: T }> | null => {
+    const m = modal();
+    return m && m.type === t ? (m as Extract<NonNullable<ReturnType<typeof activeModal>>, { type: T }>) : null;
+  };
+
   return (
-    <If when={Boolean(modal())}>
-      {() => {
-        const m = modal()!;
-        switch (m.type) {
-          case "capture-sheet":
-            return <CaptureSheetModal targetDocId={m.targetDocId} addTimestamp={m.addTimestamp} />;
-          case "create-folder":
-            return <CreateFolderModal />;
-          case "signature":
-            return <SignatureModal docId={m.docId} pageId={m.pageId} />;
-          case "watermark":
-            return <WatermarkModal docId={m.docId} />;
-          case "smart-erase":
-            return <SmartEraseModal docId={m.docId} pageId={m.pageId} />;
-          case "ocr":
-            return <OcrModal docId={m.docId} pageId={m.pageId} />;
-          case "merge":
-            return <MergePdfModal />;
-          case "extract-reorder":
-            return <ExtractReorderModal docId={m.docId} initialMode={m.initialMode} />;
-          case "compress":
-            return <CompressPdfModal docId={m.docId} />;
-          case "lock":
-            return <LockPinModal docId={m.docId} />;
-          case "unlock":
-            return <LockPinModal docId={m.docId} unlockMode />;
-          case "id-card":
-            return <IdCardModal />;
-          case "qr-scan":
-            return <QrScanModal />;
-          case "whats-new":
-            return <WhatsNewModal />;
-          case "pick-doc":
-            return (
-              <ModalOverlay title={m.title} subtitle={m.subtitle} onClose={() => closeModal()}>
-                <View class="gap-2">
-                  <Each of={documents()} key={(d) => d.id}>
-                    {(doc) => (
-                      <View
-                        role="button"
-                        onPress={() => {
-                          closeModal();
-                          launchTool(m.tool, doc().id);
-                        }}
-                        class="flex-row items-center justify-between p-3 rounded-xl bg-background border border-border active:bg-muted"
-                      >
-                        <View class="flex-1">
-                          <Text class="text-sm font-semibold text-foreground">{doc().title}</Text>
-                          <Text class="text-xs text-muted-foreground">
-                            {doc().pages.length} page(s) · {formatBytes(docTotalBytes(doc()))}
-                          </Text>
-                        </View>
-                        <Icon name="chevron-right" size={16} color={token("primary")} />
+    <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, pointerEvents: modal() ? "auto" : "none", zIndex: 50 }}>
+      <If when={Boolean(isType("capture-sheet"))}>
+        {() => {
+          const m = isType("capture-sheet")!;
+          return <CaptureSheetModal targetDocId={m.targetDocId} addTimestamp={m.addTimestamp} />;
+        }}
+      </If>
+      <If when={Boolean(isType("create-folder"))}>{() => <CreateFolderModal />}</If>
+      <If when={Boolean(isType("signature"))}>
+        {() => {
+          const m = isType("signature")!;
+          return <SignatureModal docId={m.docId} pageId={m.pageId} />;
+        }}
+      </If>
+      <If when={Boolean(isType("watermark"))}>
+        {() => {
+          const m = isType("watermark")!;
+          return <WatermarkModal docId={m.docId} />;
+        }}
+      </If>
+      <If when={Boolean(isType("smart-erase"))}>
+        {() => {
+          const m = isType("smart-erase")!;
+          return <SmartEraseModal docId={m.docId} pageId={m.pageId} />;
+        }}
+      </If>
+      <If when={Boolean(isType("ocr"))}>
+        {() => {
+          const m = isType("ocr")!;
+          return <OcrModal docId={m.docId} pageId={m.pageId} />;
+        }}
+      </If>
+      <If when={Boolean(isType("merge"))}>{() => <MergePdfModal />}</If>
+      <If when={Boolean(isType("extract-reorder"))}>
+        {() => {
+          const m = isType("extract-reorder")!;
+          return <ExtractReorderModal docId={m.docId} initialMode={m.initialMode} />;
+        }}
+      </If>
+      <If when={Boolean(isType("compress"))}>
+        {() => {
+          const m = isType("compress")!;
+          return <CompressPdfModal docId={m.docId} />;
+        }}
+      </If>
+      <If when={Boolean(isType("lock"))}>
+        {() => {
+          const m = isType("lock")!;
+          return <LockPinModal docId={m.docId} />;
+        }}
+      </If>
+      <If when={Boolean(isType("unlock"))}>
+        {() => {
+          const m = isType("unlock")!;
+          return <LockPinModal docId={m.docId} unlockMode />;
+        }}
+      </If>
+      <If when={Boolean(isType("id-card"))}>{() => <IdCardModal />}</If>
+      <If when={Boolean(isType("qr-scan"))}>{() => <QrScanModal />}</If>
+      <If when={Boolean(isType("whats-new"))}>{() => <WhatsNewModal />}</If>
+      <If when={Boolean(isType("pick-doc"))}>
+        {() => {
+          const m = isType("pick-doc")!;
+          return (
+            <ModalOverlay title={m.title} subtitle={m.subtitle} onClose={() => closeModal()}>
+              <View class="gap-2">
+                <Each of={documents()} key={(d) => d.id}>
+                  {(doc) => (
+                    <View
+                      role="button"
+                      onPress={() => {
+                        const tool = m.tool;
+                        const targetId = doc().id;
+                        closeModal();
+                        launchTool(tool, targetId);
+                      }}
+                      class="flex-row items-center justify-between p-3.5 rounded-2xl bg-glass-subtle border border-glass-border active:opacity-80"
+                    >
+                      <View class="flex-1">
+                        <Text class="text-sm font-bold text-foreground">{doc().title}</Text>
+                        <Text class="text-xs text-muted-foreground">
+                          {doc().pages.length} page(s) · {formatBytes(docTotalBytes(doc()))}
+                        </Text>
                       </View>
-                    )}
-                  </Each>
-                </View>
-              </ModalOverlay>
-            );
-          default:
-            return null;
-        }
-      }}
-    </If>
+                      <Icon name="chevron-right" size={16} color={token("primary")} />
+                    </View>
+                  )}
+                </Each>
+              </View>
+            </ModalOverlay>
+          );
+        }}
+      </If>
+    </View>
   );
 }

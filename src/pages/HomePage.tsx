@@ -10,20 +10,26 @@ import {
   searchQuery,
   setActiveTab,
   setSearchQuery,
+  settings,
   startScanFromSample,
+  updateSettings,
 } from "../store";
 import { Icon } from "../ui/Icons";
+import { GlassPanel } from "../ui/LiquidGlass";
 import { AppButton, SectionHeader, ToolTile } from "../ui/Primitives";
 
 export function HomePage() {
   const recents = () => filteredDocuments().slice(0, 8);
 
   return (
-    <Scroll class="flex-1 bg-background" contentStyle={{ paddingBottom: 104 }}>
-      {/* Top Bar: Search + Local-First Shield + Open Source Badge */}
-      <View class="px-4 pt-4 pb-3 bg-card border-b border-border">
+    <Scroll class="flex-1 bg-transparent" contentStyle={{ paddingBottom: 112 }}>
+      <View class="px-4 pt-4 gap-4">
+        {/* Floating Liquid Glass Search Bar & Quick Controls */}
         <View class="flex-row items-center gap-2.5">
-          <View class="flex-1 flex-row items-center gap-2 px-3.5 h-10 rounded-full bg-input">
+          <GlassPanel
+            elevation="strong"
+            class="flex-1 flex-row items-center gap-2.5 px-4 h-11 rounded-full"
+          >
             <Icon name="search" size={17} color={token("muted-foreground")} />
             <Input
               value={searchQuery()}
@@ -38,149 +44,172 @@ export function HomePage() {
                 </View>
               )}
             </If>
-          </View>
+          </GlassPanel>
 
-          <View
+          <GlassPanel
             role="button"
+            elevation="regular"
+            accessibilityLabel="Switch Liquid Glass theme"
+            onPress={() =>
+              updateSettings({ themeMode: settings().themeMode === "dark" ? "light" : "dark" })
+            }
+            class="w-11 h-11 rounded-full items-center justify-center"
+          >
+            <Icon
+              name={settings().themeMode === "dark" ? "sun" : "moon"}
+              size={18}
+              color={token("primary")}
+            />
+          </GlassPanel>
+
+          <GlassPanel
+            role="button"
+            elevation="regular"
             accessibilityLabel="Export local backup"
             onPress={() => exportLocalBackup()}
-            class="w-10 h-10 rounded-full bg-pill-blue items-center justify-center active:opacity-80"
+            class="w-11 h-11 rounded-full items-center justify-center"
           >
-            <Icon name="shield" size={19} color={token("pill-blue-fg")} />
-          </View>
+            <Icon name="shield" size={18} color={token("pill-blue-fg")} />
+          </GlassPanel>
 
-          <View
+          <GlassPanel
             role="button"
+            elevation="regular"
             accessibilityLabel="What is new in Leafscan"
             onPress={() => openModal({ type: "whats-new" })}
-            class="px-3 h-10 rounded-full bg-pill-emerald flex-row items-center gap-1.5 active:opacity-80"
+            class="px-3.5 h-11 rounded-full flex-row items-center gap-1.5"
           >
-            <Icon name="leaf" size={16} color={token("pill-emerald-fg")} />
-            <Text class="text-xs font-bold text-pill-emerald-fg">OSS</Text>
+            <Icon name="leaf" size={16} color={token("primary")} />
+            <Text class="text-xs font-bold text-primary">OSS</Text>
+          </GlassPanel>
+        </View>
+
+        {/* Sculpted Liquid Glass Quick-Action Bento */}
+        <GlassPanel elevation="regular" class="p-3 rounded-[26px]">
+          <View class="flex-row flex-wrap">
+            <ToolTile
+              testID="home-smart-scan"
+              label="Smart Scan"
+              icon="scan"
+              tone="emerald"
+              onPress={() => launchTool("smart-scan")}
+            />
+            <ToolTile
+              testID="home-pdf-tools"
+              label="PDF Tools"
+              icon="pdf"
+              tone="coral"
+              onPress={() => launchTool("merge-files")}
+            />
+            <ToolTile
+              testID="home-import-images"
+              label="Import Images"
+              icon="image"
+              tone="emerald"
+              onPress={() => launchTool("import-images")}
+            />
+            <ToolTile
+              testID="home-import-files"
+              label="Import Files"
+              icon="folder"
+              tone="blue"
+              onPress={() => launchTool("import-files")}
+            />
+            <ToolTile
+              testID="home-id-cards"
+              label="ID Cards"
+              icon="id-card"
+              tone="emerald"
+              onPress={() => launchTool("id-cards")}
+            />
+            <ToolTile
+              testID="home-extract-text"
+              label="Extract Text"
+              icon="ocr"
+              tone="emerald"
+              onPress={() => launchTool("extract-text")}
+            />
+            <ToolTile
+              testID="home-sign-doc"
+              label="Sign Doc"
+              icon="sign"
+              tone="cyan"
+              onPress={() => launchTool("sign")}
+            />
+            <ToolTile
+              testID="home-all-tools"
+              label="All"
+              icon="grid"
+              tone="blue"
+              onPress={() => setActiveTab("tools")}
+            />
           </View>
-        </View>
+        </GlassPanel>
 
-        {/* 2x4 Quick Action Grid matching CamScanner Home */}
-        <View class="flex-row flex-wrap mt-3">
-          <ToolTile
-            testID="home-smart-scan"
-            label="Smart Scan"
-            icon="scan"
-            tone="emerald"
-            onPress={() => launchTool("smart-scan")}
+        {/* Recents Section */}
+        <View class="pt-1">
+          <SectionHeader
+            title="Recents"
+            actionLabel="View All"
+            onAction={() => setActiveTab("files")}
           />
-          <ToolTile
-            testID="home-pdf-tools"
-            label="PDF Tools"
-            icon="pdf"
-            tone="coral"
-            onPress={() => launchTool("merge-files")}
-          />
-          <ToolTile
-            testID="home-import-images"
-            label="Import Images"
-            icon="image"
-            tone="emerald"
-            onPress={() => launchTool("import-images")}
-          />
-          <ToolTile
-            testID="home-import-files"
-            label="Import Files"
-            icon="folder"
-            tone="blue"
-            onPress={() => launchTool("import-files")}
-          />
-          <ToolTile
-            testID="home-id-cards"
-            label="ID Cards"
-            icon="id-card"
-            tone="emerald"
-            onPress={() => launchTool("id-cards")}
-          />
-          <ToolTile
-            testID="home-extract-text"
-            label="Extract Text"
-            icon="ocr"
-            tone="emerald"
-            onPress={() => launchTool("extract-text")}
-          />
-          <ToolTile
-            testID="home-sign-doc"
-            label="Sign Doc"
-            icon="sign"
-            tone="cyan"
-            onPress={() => launchTool("sign")}
-          />
-          <ToolTile
-            testID="home-all-tools"
-            label="All"
-            icon="grid"
-            tone="blue"
-            onPress={() => setActiveTab("tools")}
-          />
-        </View>
-      </View>
 
-      {/* Recents Section */}
-      <View class="px-4 pt-5">
-        <SectionHeader
-          title="Recents"
-          actionLabel="View All"
-          onAction={() => setActiveTab("files")}
-        />
-
-        <If
-          when={recents().length > 0}
-          else={
-            <View class="items-center justify-center py-14 px-6 rounded-2xl bg-card border border-border">
-              <View class="w-20 h-24 rounded-xl border border-dashed border-border bg-background items-center justify-center mb-4">
-                <Icon name="files" size={32} color={token("primary")} />
+          <If
+            when={recents().length > 0}
+            else={
+              <GlassPanel elevation="regular" class="items-center justify-center py-14 px-6 rounded-[26px]">
+                <View class="w-20 h-24 rounded-2xl border border-dashed border-primary/40 bg-glass-subtle items-center justify-center mb-4">
+                  <Icon name="files" size={32} color={token("primary")} />
+                </View>
+                <Text class="text-sm font-semibold text-muted-foreground mb-4">
+                  {searchQuery() ? "No matching documents found" : "No Recent File"}
+                </Text>
+                <View class="flex-row items-center gap-3 flex-wrap justify-center">
+                  <AppButton
+                    testID="empty-scan-btn"
+                    label="Scan new docs"
+                    variant="outline"
+                    icon="camera"
+                    onPress={() => openCaptureFlow()}
+                  />
+                  <AppButton
+                    label="Try Sample Scan"
+                    variant="secondary"
+                    icon="sparkles"
+                    onPress={() => startScanFromSample("invoice")}
+                  />
+                </View>
+              </GlassPanel>
+            }
+          >
+            {() => (
+              <View class="gap-2.5">
+                <Each of={recents()} key={(d) => d.id}>
+                  {(doc) => <DocumentCard doc={doc()} layout="list" />}
+                </Each>
               </View>
-              <Text class="text-sm font-medium text-muted-foreground mb-4">
-                {searchQuery() ? "No matching documents found" : "No Recent File"}
+            )}
+          </If>
+
+          {/* Local-First Zero-Login Glass Banner */}
+          <GlassPanel
+            elevation="subtle"
+            class="mt-5 p-4 rounded-2xl flex-row items-center justify-between gap-3"
+          >
+            <View class="flex-1 gap-0.5">
+              <Text class="text-xs font-bold text-primary">NO LOGIN · 100% LOCAL VAULT</Text>
+              <Text class="text-xs text-muted-foreground">
+                Zero accounts, zero watermarks, zero ads — offline homography dewarp, OCR & PDF 1.4 export.
               </Text>
-              <View class="flex-row items-center gap-3 flex-wrap justify-center">
-                <AppButton
-                  testID="empty-scan-btn"
-                  label="Scan new docs"
-                  variant="outline"
-                  icon="camera"
-                  onPress={() => openCaptureFlow()}
-                />
-                <AppButton
-                  label="Try Sample Scan"
-                  variant="secondary"
-                  icon="sparkles"
-                  onPress={() => startScanFromSample("invoice")}
-                />
-              </View>
             </View>
-          }
-        >
-          {() => (
-            <View class="gap-2.5">
-              <Each of={recents()} key={(d) => d.id}>
-                {(doc) => <DocumentCard doc={doc()} layout="list" />}
-              </Each>
-            </View>
-          )}
-        </If>
-
-        {/* Privacy-first Open Source Strip */}
-        <View class="mt-6 p-4 rounded-2xl bg-card border border-border flex-row items-center justify-between gap-3">
-          <View class="flex-1 gap-0.5">
-            <Text class="text-xs font-bold text-primary">100% LOCAL & OPEN SOURCE</Text>
-            <Text class="text-xs text-muted-foreground">
-              Zero watermarks, zero ads, and offline perspective dewarp + PDF 1.4 export.
-            </Text>
-          </View>
-          <AppButton
-            label="Sample Scan"
-            size="sm"
-            variant="secondary"
-            icon="sparkles"
-            onPress={() => openCaptureFlow()}
-          />
+            <AppButton
+              label="Sample Scan"
+              size="sm"
+              variant="secondary"
+              icon="sparkles"
+              onPress={() => openCaptureFlow()}
+            />
+          </GlassPanel>
         </View>
       </View>
     </Scroll>

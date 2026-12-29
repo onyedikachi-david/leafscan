@@ -16,4 +16,7 @@ export const LeafscanCv = {
   async stitchLongImage(_urlsJson: string): Promise<string> {
     throw new Error("WEB_HOST_FALLBACK");
   },
+  async recognizeText(_dataUrl: string, _lang: string): Promise<string> {
+    throw new Error("WEB_HOST_FALLBACK");
+  },
 };

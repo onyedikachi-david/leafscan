@@ -21,6 +21,8 @@ import {
   renameDocument,
 } from "../store";
 import { Icon, type IconName } from "../ui/Icons";
+import { LiquidBackdrop } from "../ui/LiquidBackdrop";
+import { GlassPanel } from "../ui/LiquidGlass";
 import { AppButton, BadgePill } from "../ui/Primitives";
 
 export function DocumentViewer() {
@@ -127,43 +129,50 @@ export function DocumentViewer() {
           class="absolute inset-0 bg-background"
           style={{ zIndex: 30 }}
         >
-          {/* Top Header */}
-          <View class="flex-row items-center justify-between px-4 py-3 bg-card border-b border-border gap-3">
-            <View
-              role="button"
-              testID="viewer-back-btn"
-              onPress={() => {
-                editingTitle.set(false);
-                showMoreMenu.set(false);
-                closeDocument();
-              }}
-              class="w-9 h-9 rounded-xl bg-muted items-center justify-center active:opacity-75"
-            >
-              <Icon name="back" size={18} color={token("foreground")} />
-            </View>
+          <LiquidBackdrop />
 
-            <View class="flex-1">
-              <If
-                when={editingTitle()}
-                else={
-                  <View
-                    role="button"
-                    onPress={() => {
-                      titleDraft.set(doc()?.title ?? "");
-                      editingTitle.set(true);
-                    }}
-                    class="gap-0.5"
-                  >
-                    <Text class="text-sm font-bold text-foreground line-clamp-1">
-                      {doc()?.title}
-                    </Text>
-                    <Text class="text-[11px] text-muted-foreground">
-                      Page {safePageIdx() + 1} of {doc()?.pages.length ?? 0} ·{" "}
-                      {formatBytes(doc() ? docTotalBytes(doc()!) : 0)}
-                    </Text>
-                  </View>
-                }
+          {/* Floating Liquid Glass Top Header */}
+          <View class="px-4 pt-3 pb-1">
+            <GlassPanel
+              elevation="floating"
+              class="flex-row items-center justify-between px-3.5 py-2.5 rounded-full gap-3"
+            >
+              <GlassPanel
+                role="button"
+                elevation="subtle"
+                testID="viewer-back-btn"
+                onPress={() => {
+                  editingTitle.set(false);
+                  showMoreMenu.set(false);
+                  closeDocument();
+                }}
+                class="w-9 h-9 rounded-full items-center justify-center"
               >
+                <Icon name="back" size={18} color={token("foreground")} />
+              </GlassPanel>
+
+              <View class="flex-1">
+                <If
+                  when={editingTitle()}
+                  else={
+                    <View
+                      role="button"
+                      onPress={() => {
+                        titleDraft.set(doc()?.title ?? "");
+                        editingTitle.set(true);
+                      }}
+                      class="gap-0.5"
+                    >
+                      <Text class="text-sm font-bold text-foreground line-clamp-1">
+                        {doc()?.title}
+                      </Text>
+                      <Text class="text-[11px] text-muted-foreground">
+                        Page {safePageIdx() + 1} of {doc()?.pages.length ?? 0} ·{" "}
+                        {formatBytes(doc() ? docTotalBytes(doc()!) : 0)}
+                      </Text>
+                    </View>
+                  }
+                >
                 {() => (
                   <View class="flex-row items-center gap-2">
                     <Input
@@ -188,126 +197,130 @@ export function DocumentViewer() {
               </If>
             </View>
 
-            <AppButton
-              testID="viewer-export-pdf"
-              label="PDF"
-              size="sm"
-              icon="download"
-              onPress={() => doc() && exportDocAsPdf(doc()!.id)}
-            />
+              <AppButton
+                testID="viewer-export-pdf"
+                label="PDF"
+                size="sm"
+                icon="download"
+                onPress={() => doc() && exportDocAsPdf(doc()!.id)}
+              />
 
-            <View
-              role="button"
-              onPress={() => showMoreMenu.update((v) => !v)}
-              class="px-3 py-2 rounded-xl bg-muted active:opacity-75"
-            >
-              <Text class="text-xs font-bold text-foreground">Export</Text>
-            </View>
+              <GlassPanel
+                role="button"
+                elevation="subtle"
+                onPress={() => showMoreMenu.update((v) => !v)}
+                class="px-3.5 py-2 rounded-full"
+              >
+                <Text class="text-xs font-bold text-foreground">Export</Text>
+              </GlassPanel>
+            </GlassPanel>
           </View>
 
-          {/* Expandable Export & Folder Bar */}
+          {/* Expandable Liquid Glass Export & Folder Bar */}
           <If when={showMoreMenu()}>
             {() => (
-              <View class="px-4 py-3 bg-card border-b border-border gap-3">
-                <View class="flex-row flex-wrap gap-2">
-                  <AppButton
-                    label="Long PNG"
-                    size="sm"
-                    variant="secondary"
-                    icon="long-image"
-                    onPress={() => doc() && exportDocAsLongImage(doc()!.id)}
-                  />
-                  <AppButton
-                    label="Images"
-                    size="sm"
-                    variant="secondary"
-                    icon="image"
-                    onPress={() => doc() && exportDocAsImages(doc()!.id)}
-                  />
-                  <AppButton
-                    label="Word (.doc)"
-                    size="sm"
-                    variant="secondary"
-                    icon="word"
-                    onPress={() => doc() && exportDocConverted(doc()!.id, "word")}
-                  />
-                  <AppButton
-                    label="CSV"
-                    size="sm"
-                    variant="secondary"
-                    icon="excel"
-                    onPress={() => doc() && exportDocConverted(doc()!.id, "excel")}
-                  />
-                  <AppButton
-                    label="Text (.txt)"
-                    size="sm"
-                    variant="secondary"
-                    icon="text"
-                    onPress={() => doc() && exportDocConverted(doc()!.id, "txt")}
-                  />
-                  <AppButton
-                    label="Print"
-                    size="sm"
-                    variant="outline"
-                    icon="print"
-                    onPress={() => doc() && printDoc(doc()!.id)}
-                  />
-                  <AppButton
-                    label="Delete Doc"
-                    size="sm"
-                    variant="danger"
-                    icon="trash"
-                    onPress={() => doc() && deleteDocument(doc()!.id)}
-                  />
-                </View>
+              <View class="px-4 pt-2">
+                <GlassPanel elevation="strong" class="p-3.5 rounded-2xl gap-3">
+                  <View class="flex-row flex-wrap gap-2">
+                    <AppButton
+                      label="Long PNG"
+                      size="sm"
+                      variant="secondary"
+                      icon="long-image"
+                      onPress={() => doc() && exportDocAsLongImage(doc()!.id)}
+                    />
+                    <AppButton
+                      label="Images"
+                      size="sm"
+                      variant="secondary"
+                      icon="image"
+                      onPress={() => doc() && exportDocAsImages(doc()!.id)}
+                    />
+                    <AppButton
+                      label="Word (.doc)"
+                      size="sm"
+                      variant="secondary"
+                      icon="word"
+                      onPress={() => doc() && exportDocConverted(doc()!.id, "word")}
+                    />
+                    <AppButton
+                      label="CSV"
+                      size="sm"
+                      variant="secondary"
+                      icon="excel"
+                      onPress={() => doc() && exportDocConverted(doc()!.id, "excel")}
+                    />
+                    <AppButton
+                      label="Text (.txt)"
+                      size="sm"
+                      variant="secondary"
+                      icon="text"
+                      onPress={() => doc() && exportDocConverted(doc()!.id, "txt")}
+                    />
+                    <AppButton
+                      label="Print"
+                      size="sm"
+                      variant="outline"
+                      icon="print"
+                      onPress={() => doc() && printDoc(doc()!.id)}
+                    />
+                    <AppButton
+                      label="Delete Doc"
+                      size="sm"
+                      variant="danger"
+                      icon="trash"
+                      onPress={() => doc() && deleteDocument(doc()!.id)}
+                    />
+                  </View>
 
-                <View class="flex-row items-center gap-2 flex-wrap">
-                  <Text class="text-xs font-medium text-muted-foreground">Folder:</Text>
-                  <View
-                    role="button"
-                    onPress={() => doc() && moveDocumentToFolder(doc()!.id, null)}
-                    class={`px-2.5 py-1 rounded-full border ${
-                      doc()?.folderId === null ? "bg-primary border-primary" : "bg-background border-border"
-                    }`}
-                  >
-                    <Text
-                      class={`text-xs font-medium ${
-                        doc()?.folderId === null ? "text-primary-foreground" : "text-foreground"
+                  <View class="flex-row items-center gap-2 flex-wrap">
+                    <Text class="text-xs font-semibold text-muted-foreground">Folder:</Text>
+                    <View
+                      role="button"
+                      onPress={() => doc() && moveDocumentToFolder(doc()!.id, null)}
+                      class={`px-3 py-1 rounded-full border ${
+                        doc()?.folderId === null ? "bg-primary border-primary" : "bg-glass-subtle border-glass-border"
                       }`}
                     >
-                      Root
-                    </Text>
-                  </View>
-                  <Each of={folders()} key={(f) => f.id}>
-                    {(f) => (
-                      <View
-                        role="button"
-                        onPress={() => doc() && moveDocumentToFolder(doc()!.id, f().id)}
-                        class={`px-2.5 py-1 rounded-full border ${
-                          doc()?.folderId === f().id
-                            ? "bg-primary border-primary"
-                            : "bg-background border-border"
+                      <Text
+                        class={`text-xs font-semibold ${
+                          doc()?.folderId === null ? "text-primary-foreground" : "text-foreground"
                         }`}
                       >
-                        <Text
-                          class={`text-xs font-medium ${
-                            doc()?.folderId === f().id ? "text-primary-foreground" : "text-foreground"
+                        Root
+                      </Text>
+                    </View>
+                    <Each of={folders()} key={(f) => f.id}>
+                      {(f) => (
+                        <View
+                          role="button"
+                          onPress={() => doc() && moveDocumentToFolder(doc()!.id, f().id)}
+                          class={`px-3 py-1 rounded-full border ${
+                            doc()?.folderId === f().id
+                              ? "bg-primary border-primary"
+                              : "bg-glass-subtle border-glass-border"
                           }`}
                         >
-                          {f().name}
-                        </Text>
-                      </View>
-                    )}
-                  </Each>
-                </View>
+                          <Text
+                            class={`text-xs font-semibold ${
+                              doc()?.folderId === f().id ? "text-primary-foreground" : "text-foreground"
+                            }`}
+                          >
+                            {f().name}
+                          </Text>
+                        </View>
+                      )}
+                    </Each>
+                  </View>
+                </GlassPanel>
               </View>
             )}
           </If>
 
           {/* Main Page Preview Stage */}
-          <Scroll class="flex-1" contentStyle={{ padding: 16, alignItems: "center", gap: 16 }}>
+          <Scroll class="flex-1 bg-transparent" contentStyle={{ padding: 16, alignItems: "center", gap: 14 }}>
             <View class="w-full items-center" style={{ maxWidth: 620 }}>
-              <View class="w-full rounded-2xl overflow-hidden bg-card border border-border p-3 items-center gap-2">
+              <GlassPanel elevation="regular" class="w-full rounded-[26px] p-3.5 items-center gap-2.5">
                 <View class="w-full flex-row items-center justify-between px-1">
                   <View class="flex-row items-center gap-2">
                     <BadgePill label={(currentPage()?.filter ?? "magic").toUpperCase()} tone="emerald" />
@@ -327,9 +340,9 @@ export function DocumentViewer() {
                           const p = currentPage();
                           if (d && p) deletePage(d.id, p.id);
                         }}
-                        class="px-2 py-1 rounded-lg active:bg-muted"
+                        class="px-2 py-1 rounded-lg active:opacity-75"
                       >
-                        <Text class="text-xs font-medium text-destructive">Remove Page</Text>
+                        <Text class="text-xs font-semibold text-destructive">Remove Page</Text>
                       </View>
                     )}
                   </If>
@@ -343,13 +356,13 @@ export function DocumentViewer() {
                         width: "100%",
                         height: 360,
                         objectFit: "contain",
-                        borderRadius: 10,
-                        backgroundColor: token("muted"),
+                        borderRadius: 14,
+                        backgroundColor: token("glass-subtle"),
                       }}
                     />
                   )}
                 </If>
-              </View>
+              </GlassPanel>
 
               {/* Multi-Page Thumbnail Strip + Add Page */}
               <View class="w-full mt-3">
@@ -357,56 +370,65 @@ export function DocumentViewer() {
                   <View class="flex-row items-center gap-2.5 py-1">
                     <Each of={doc()?.pages ?? []} key={(p) => p.id}>
                       {(p, idx) => (
-                        <View
+                        <GlassPanel
                           role="button"
+                          elevation="regular"
                           onPress={() => pageIdx.set(idx())}
-                          class={`p-1 rounded-xl border-2 bg-card ${
-                            safePageIdx() === idx() ? "border-primary" : "border-border"
-                          }`}
+                          class="p-1.5 rounded-2xl"
+                          style={
+                            safePageIdx() === idx()
+                              ? { borderColor: token("primary"), borderWidth: 2 }
+                              : undefined
+                          }
                         >
                           <Image
                             src={p().processedUrl}
-                            style={{ width: 52, height: 68, borderRadius: 7, objectFit: "cover" }}
+                            style={{ width: 52, height: 68, borderRadius: 9, objectFit: "cover" }}
                           />
-                          <Text class="text-[10px] text-center font-semibold text-muted-foreground mt-1">
+                          <Text class="text-[10px] text-center font-bold text-muted-foreground mt-1">
                             {idx() + 1}
                           </Text>
-                        </View>
+                        </GlassPanel>
                       )}
                     </Each>
 
-                    <View
+                    <GlassPanel
                       role="button"
                       testID="viewer-add-page"
+                      elevation="subtle"
                       onPress={() => doc() && openCaptureFlow({ targetDocId: doc()!.id })}
-                      class="w-16 h-22 rounded-xl border border-dashed border-primary bg-accent/50 items-center justify-center gap-1 active:opacity-80"
+                      class="w-16 h-23 rounded-2xl items-center justify-center gap-1"
+                      style={{ borderColor: token("primary"), borderStyle: "dashed" }}
                     >
                       <Icon name="plus" size={20} color={token("primary")} />
                       <Text class="text-[10px] font-bold text-primary">Add Page</Text>
-                    </View>
+                    </GlassPanel>
                   </View>
                 </Scroll>
               </View>
             </View>
           </Scroll>
 
-          {/* Bottom Action Dock */}
-          <View class="bg-card border-t border-border px-2 py-2.5">
-            <Scroll horizontal scrollbar={false}>
-              <View class="flex-row items-center gap-1.5 px-2">
-                {toolItems.map((item) => (
-                  <View
-                    role="button"
-                    onPress={item.onPress}
-                    class="items-center justify-center gap-1 px-3 py-2 rounded-xl active:bg-muted"
-                    style={{ minWidth: 72 }}
-                  >
-                    <Icon name={item.icon} size={19} color={token("foreground")} />
-                    <Text class="text-[11px] font-medium text-foreground">{item.label}</Text>
-                  </View>
-                ))}
-              </View>
-            </Scroll>
+          {/* Floating Liquid Glass Bottom Action Dock */}
+          <View class="px-4 pb-3 pt-1">
+            <GlassPanel elevation="floating" class="rounded-[24px] px-2 py-2">
+              <Scroll horizontal scrollbar={false}>
+                <View class="flex-row items-center gap-1.5 px-2">
+                  {toolItems.map((item) => (
+                    <View
+                      role="button"
+                      onPress={item.onPress}
+                      activeStyle={{ opacity: 0.78, transform: [{ scale: 0.95 }] }}
+                      class="items-center justify-center gap-1 px-3 py-2 rounded-2xl"
+                      style={{ minWidth: 74 }}
+                    >
+                      <Icon name={item.icon} size={19} color={token("foreground")} />
+                      <Text class="text-[11px] font-semibold text-foreground">{item.label}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Scroll>
+            </GlassPanel>
           </View>
         </View>
       )}

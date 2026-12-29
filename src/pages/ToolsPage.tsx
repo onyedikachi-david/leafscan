@@ -4,6 +4,7 @@ import { launchTool, openModal } from "../store";
 import type { ToolId } from "../types";
 import type { IconName } from "../ui/Icons";
 import { Icon } from "../ui/Icons";
+import { GlassPanel } from "../ui/LiquidGlass";
 import { type PillTone, ToolTile } from "../ui/Primitives";
 
 type CategoryId = "all" | "scan" | "import" | "convert" | "edit" | "utilities";
@@ -103,37 +104,39 @@ export function ToolsPage() {
   };
 
   return (
-    <View class="flex-1 bg-background">
-      {/* Header matching CamScanner Tools */}
-      <View class="bg-card border-b border-border px-4 pt-4">
-        <View class="flex-row items-center justify-between mb-3">
-          <Text class="text-xl font-bold text-foreground">Tools</Text>
+    <View class="flex-1 bg-transparent">
+      {/* Floating Liquid Glass Header */}
+      <View class="px-4 pt-4 pb-2 gap-3">
+        <View class="flex-row items-center justify-between">
+          <Text class="text-2xl font-bold text-foreground">Tools</Text>
           <View class="flex-row items-center gap-2">
-            <View
+            <GlassPanel
               role="button"
+              elevation="regular"
               onPress={() => openModal({ type: "whats-new" })}
-              class="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-pill-emerald active:opacity-80"
+              class="flex-row items-center gap-1.5 px-3.5 py-2 rounded-full"
             >
-              <Icon name="leaf" size={14} color={token("pill-emerald-fg")} />
-              <Text class="text-xs font-semibold text-pill-emerald-fg">What's New</Text>
-            </View>
-            <View
+              <Icon name="leaf" size={14} color={token("primary")} />
+              <Text class="text-xs font-bold text-primary">What's New</Text>
+            </GlassPanel>
+            <GlassPanel
               role="button"
+              elevation="regular"
               accessibilityLabel="Search tools"
               onPress={() => {
                 showSearch.update((v) => !v);
                 if (!showSearch()) query.set("");
               }}
-              class="w-9 h-9 rounded-full bg-muted items-center justify-center active:opacity-75"
+              class="w-9 h-9 rounded-full items-center justify-center"
             >
               <Icon name="search" size={17} color={token("foreground")} />
-            </View>
+            </GlassPanel>
           </View>
         </View>
 
         <If when={showSearch()}>
           {() => (
-            <View class="flex-row items-center gap-2 px-3.5 h-9 mb-3 rounded-full bg-input">
+            <GlassPanel elevation="strong" class="flex-row items-center gap-2 px-4 h-10 rounded-full">
               <Icon name="search" size={15} color={token("muted-foreground")} />
               <Input
                 value={query()}
@@ -141,49 +144,47 @@ export function ToolsPage() {
                 placeholder="Filter tools (e.g. Watermark, Merge, Sign)..."
                 class="flex-1 text-sm text-foreground bg-transparent"
               />
-            </View>
+            </GlassPanel>
           )}
         </If>
 
-        {/* Category Tabs */}
+        {/* Floating Glass Category Capsule Strip */}
         <Scroll horizontal scrollbar={false}>
-          <View class="flex-row items-center gap-5">
+          <View class="flex-row items-center gap-2 py-0.5">
             <Each of={CATEGORIES} key={(c) => c.id}>
               {(cat) => (
-                <View
+                <GlassPanel
                   role="button"
                   testID={`tools-cat-${cat().id}`}
+                  elevation={activeCat() === cat().id ? "strong" : "subtle"}
                   onPress={() => activeCat.set(cat().id)}
-                  class="items-center pb-2.5"
+                  class="px-4 py-1.5 rounded-full"
+                  style={
+                    activeCat() === cat().id
+                      ? { backgroundColor: token("primary"), borderColor: token("primary") }
+                      : undefined
+                  }
                 >
                   <Text
-                    class={`text-sm font-semibold ${
-                      activeCat() === cat().id ? "text-primary" : "text-muted-foreground"
+                    class={`text-xs font-bold ${
+                      activeCat() === cat().id ? "text-primary-foreground" : "text-foreground"
                     }`}
                   >
                     {cat().label}
                   </Text>
-                  <View
-                    class="mt-1.5 rounded-full"
-                    style={{
-                      height: 3,
-                      width: 24,
-                      backgroundColor: activeCat() === cat().id ? token("primary") : "transparent",
-                    }}
-                  />
-                </View>
+                </GlassPanel>
               )}
             </Each>
           </View>
         </Scroll>
       </View>
 
-      <Scroll class="flex-1 px-4 pt-4" contentStyle={{ paddingBottom: 100 }}>
-        <View class="gap-5">
+      <Scroll class="flex-1 px-4 pt-2" contentStyle={{ paddingBottom: 112 }}>
+        <View class="gap-4">
           <Each of={visibleSections()} key={(s) => s.id}>
             {(section) => (
-              <View class="p-4 rounded-2xl bg-card border border-border">
-                <Text class="text-sm font-bold text-foreground mb-2">{section().title}</Text>
+              <GlassPanel elevation="regular" class="p-4 rounded-[26px]">
+                <Text class="text-sm font-bold text-foreground mb-2 px-1">{section().title}</Text>
                 <View class="flex-row flex-wrap">
                   <Each of={section().items} key={(item) => item.id}>
                     {(item) => (
@@ -198,7 +199,7 @@ export function ToolsPage() {
                     )}
                   </Each>
                 </View>
-              </View>
+              </GlassPanel>
             )}
           </Each>
         </View>
