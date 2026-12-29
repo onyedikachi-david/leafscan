@@ -461,7 +461,7 @@ jobs:
 
   build-ios:
     name: Build iOS (IPA & Simulator)
-    needs: prepare
+    needs: [prepare, build-macos]
     runs-on: macos-latest
     steps:
       - name: Checkout
