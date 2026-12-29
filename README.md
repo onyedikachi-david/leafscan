@@ -6,7 +6,7 @@
 
 Zero ads · Zero forced watermarks · Zero paywalls · 100% on-device computer vision.
 
-[Website](https://onyedikachi-david.github.io/leafscan/) · [Download v1.0.0](https://github.com/onyedikachi-david/leafscan/releases/tag/v1.0.0) · [Quick Start](#quick-start) · [Architecture](#project-structure)
+[Website](https://onyedikachi-david.github.io/leafscan/) · [Download v1.0.0](https://github.com/onyedikachi-david/leafscan/releases/tag/v1.0.0) · [Sponsor](https://github.com/sponsors/onyedikachi-david) · [Quick Start](#quick-start) · [Architecture](#project-structure)
 
 </div>
 
@@ -201,6 +201,18 @@ Releases work out of the box with zero secrets. To enable production code signin
 - `src/components/` — `ScannerCameraScreen.tsx`, `ImportFilesScreen.tsx`, `ConvertScreen.tsx`, `DocumentViewer.tsx`, `ScanEditorModal.tsx`, `SignatureModal.tsx`, `ToolModals.tsx`, `DocumentCard.tsx`
 - `src/ui/` — `Icons.tsx` (native `Canvas`/`Path2D` icons) and `Primitives.tsx`
 - `website/` — Static marketing website inspired by [ui.nsh.dev](https://ui.nsh.dev/), deployed to GitHub Pages
+
+## Sponsor Leafscan
+
+Leafscan is completely free, open-source, and has zero ads or watermarks. If Leafscan saves you time or replaces a paid scanner subscription, consider sponsoring development on GitHub:
+
+<p>
+  <a href="https://github.com/sponsors/onyedikachi-david">
+    <img src="https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86&style=for-the-badge" alt="Sponsor David Anyatonwu on GitHub" />
+  </a>
+</p>
+
+Sponsorships help fund Apple & Google code-signing certificates, multi-platform CI builds, and ongoing improvements to offline scanning and OCR.
 
 ## License
 

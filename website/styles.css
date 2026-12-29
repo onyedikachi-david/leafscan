@@ -1778,3 +1778,113 @@ html.dark .screen-cell {
   color: var(--s-accent);
 }
 .pane__toggle[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- Sponsor Band */
+
+.panel--sponsor {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+}
+.sponsor-copy {
+  padding: 40px 40px 40px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  border-right: 1px solid var(--s-line);
+}
+.sponsor-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 12.5px var(--display);
+  color: #e11d48;
+  letter-spacing: -0.005em;
+}
+html.dark .sponsor-eyebrow {
+  color: #fb7185;
+}
+.sponsor-copy h2 {
+  margin: 0;
+  font: 650 30px / 1.16 var(--display);
+  letter-spacing: -0.028em;
+  color: var(--s-ink);
+  text-wrap: balance;
+}
+.sponsor-copy p {
+  margin: 0;
+  max-width: 460px;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--s-muted);
+}
+.sponsor-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sponsor-btn {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 14px var(--display);
+  background: var(--s-solid);
+  color: var(--s-on-solid);
+  transition: background-color .18s var(--ease), transform .15s var(--ease);
+}
+.sponsor-btn svg {
+  color: #fb7185;
+}
+.sponsor-btn:hover {
+  background: var(--s-solid-hover);
+}
+.sponsor-btn:active {
+  transform: scale(.985);
+}
+.sponsor-actions .dl-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+.sponsor-pillars {
+  display: grid;
+  gap: 1px;
+  background: var(--s-line);
+}
+.sponsor-pillar {
+  background: var(--s-raised);
+  padding: 22px 28px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+}
+.sponsor-pillar strong {
+  font: 600 14px / 20px var(--display);
+  color: var(--s-ink);
+}
+.sponsor-pillar p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--s-muted);
+}
+
+@media (max-width: 920px) {
+  .panel--sponsor {
+    grid-template-columns: 1fr;
+  }
+  .sponsor-copy {
+    padding: 32px 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--s-line);
+  }
+  .sponsor-pillar {
+    padding: 18px 24px;
+  }
+}
