@@ -618,6 +618,35 @@ pub fn stitch_long_image(urls: &[String]) -> Result<ProcessedImageResult, String
     encode_png_data_url(&out)
 }
 
+/// Splits a 2-page book spread image along its long axis into Page A and Page B.
+pub fn split_book_spread(data_url: &str) -> Result<Vec<ProcessedImageResult>, String> {
+    let img = decode_data_url(data_url)?;
+    let w = img.width();
+    let h = img.height();
+    if w < 16 || h < 16 {
+        return Err("Image too small to split".to_owned());
+    }
+    let (a, b) = if h >= w {
+        // Portrait book capture (CamScanner horizontal split line: Page A top, Page B bottom)
+        let mid = h / 2;
+        (
+            image::imageops::crop_imm(&img, 0, 0, w, mid).to_image(),
+            image::imageops::crop_imm(&img, 0, mid, w, h - mid).to_image(),
+        )
+    } else {
+        // Landscape book capture (Page A left, Page B right)
+        let mid = w / 2;
+        (
+            image::imageops::crop_imm(&img, 0, 0, mid, h).to_image(),
+            image::imageops::crop_imm(&img, mid, 0, w - mid, h).to_image(),
+        )
+    };
+    Ok(vec![
+        encode_jpeg_data_url(&a, 90)?,
+        encode_jpeg_data_url(&b, 90)?,
+    ])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

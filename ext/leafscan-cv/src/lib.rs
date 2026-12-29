@@ -4,13 +4,22 @@
 //! (iOS, Android, macOS, Linux, Windows). Heavy pixel operations run off
 //! the UI thread via `nsh_core::prelude::blocking`.
 
+#[cfg(target_os = "android")]
+mod camera_android;
 mod cv;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 use nsh_core::prelude::*;
 
 #[native_module("leafscan-cv")]
 fn native(registry: &mut Registry) {
     registry.module::<LeafscanCv>();
+}
+
+#[cfg(target_os = "android")]
+#[native_components(android)]
+fn android_components(components: &nsh::Components) {
+    camera_android::register(components);
 }
 
 /// Native Rust document scanner & image processing engine.
@@ -21,7 +30,35 @@ pub struct LeafscanCv;
 impl LeafscanCv {
     /// Returns the native engine version string.
     pub fn version() -> String {
-        "leafscan-cv 0.1.0 (rust)".to_owned()
+        "leafscan-cv 0.2.0 (rust + camera2)".to_owned()
+    }
+
+    /// Returns whether the embedded live viewfinder component (`leafscan.camera`) is registered on this platform.
+    pub fn live_camera_supported() -> bool {
+        cfg!(target_os = "android")
+    }
+
+    /// Requests OS camera permission on Android before mounting the live camera viewfinder.
+    pub async fn request_camera_permission() -> bool {
+        #[cfg(target_os = "android")]
+        {
+            camera_android::request_camera_permission().await
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            true
+        }
+    }
+
+    /// Reads a captured JPEG file from app cache off the UI thread, returns a base64 JPEG data URL, and cleans up the temp file.
+    pub async fn read_capture_data_url(path: String) -> Result<String, String> {
+        blocking(move || {
+            let bytes = std::fs::read(&path).map_err(|e| format!("Failed reading capture: {e}"))?;
+            let _ = std::fs::remove_file(&path);
+            Ok(format!("data:image/jpeg;base64,{}", B64.encode(bytes)))
+        })
+        .await
+        .map_err(|e| format!("Worker task failed: {e}"))?
     }
 
     /// Detects normalized 4-corner document bounds (`CropQuad` JSON) from a base64 image data URL.
@@ -53,6 +90,16 @@ impl LeafscanCv {
         blocking(move || {
             let result = cv::compose_id_card(&front_url, &back_url)?;
             serde_json::to_string(&result).map_err(|e| format!("Serialize error: {e}"))
+        })
+        .await
+        .map_err(|e| format!("Worker task failed: {e}"))?
+    }
+
+    /// Splits a 2-page book spread image into Page A and Page B (`ProcessedImageResult[]` JSON).
+    pub async fn split_book_spread(data_url: String) -> Result<String, String> {
+        blocking(move || {
+            let pages = cv::split_book_spread(&data_url)?;
+            serde_json::to_string(&pages).map_err(|e| format!("Serialize error: {e}"))
         })
         .await
         .map_err(|e| format!("Worker task failed: {e}"))?

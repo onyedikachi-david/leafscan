@@ -15,3 +15,9 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+nsh-platform-android = { version = "=0.11.1", default-features = false }
+
+[package.metadata.nsh.android]
+libraries = ["android/leafscan-camera.jar"]

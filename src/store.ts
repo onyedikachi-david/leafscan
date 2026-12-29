@@ -1,4 +1,4 @@
-import { computed, platform, setColorScheme, setTheme, signal, Storage } from "nsh";
+import { computed, setColorScheme, setTheme, signal, Storage } from "nsh";
 import themeJson from "../theme.json";
 import {
   composeIdCardSheet,
@@ -9,16 +9,17 @@ import {
   downloadPageImages,
   downloadPdfDocument,
   FULL_CROP,
-  isNativeCameraAvailable,
   openLiveCamera,
-  pickFiles,
-  pickImages,
+  pickFilesWithStatus,
+  pickImagesWithStatus,
   printDocument,
   processPageImage,
 } from "./engine/bridge";
 import type {
+  ActiveScreen,
   AppSettings,
   CompressionTier,
+  ConvertFormat,
   CropQuad,
   EraseBox,
   FilterPreset,
@@ -26,6 +27,7 @@ import type {
   PlacedSignature,
   ScanDocument,
   ScanPage,
+  ScannerMode,
   SignatureItem,
   StrokePath,
   TabId,
@@ -117,6 +119,8 @@ export interface ScanEditorSession {
   contrast: number;
   ocrText?: string;
   timestampOverlay?: string;
+  autoOcr?: boolean;
+  convertAfter?: ConvertFormat;
 }
 
 const _scanEditor = signal<ScanEditorSession | null>(null);
@@ -146,6 +150,7 @@ export type ActiveModal =
   | { type: "pick-doc"; tool: ToolId; title: string; subtitle: string };
 
 const _activeModal = signal<ActiveModal>(null);
+const _activeScreen = signal<ActiveScreen>(null);
 const _showOnboarding = signal<boolean>(true);
 
 // --- Public Read Accessors ---
@@ -161,7 +166,40 @@ export const busyMessage = () => _busyMessage();
 export const toasts = () => _toasts();
 export const scanEditor = () => _scanEditor();
 export const activeModal = () => _activeModal();
+export const activeScreen = () => _activeScreen();
 export const showOnboarding = () => _showOnboarding();
+
+export function openScannerScreen(opts?: {
+  mode?: ScannerMode;
+  targetDocId?: string;
+  addTimestamp?: boolean;
+  forcedFilter?: FilterPreset;
+  convertAfter?: ConvertFormat;
+}) {
+  _activeModal.set(null);
+  _activeScreen.set({
+    type: "scanner",
+    mode: opts?.mode ?? "docs",
+    targetDocId: opts?.targetDocId,
+    addTimestamp: opts?.addTimestamp ?? _settings().addTimestampByDefault,
+    forcedFilter: opts?.forcedFilter,
+    convertAfter: opts?.convertAfter,
+  });
+}
+
+export function openImportFilesScreen() {
+  _activeModal.set(null);
+  _activeScreen.set({ type: "import-files" });
+}
+
+export function openConvertScreen(format: ConvertFormat) {
+  _activeModal.set(null);
+  _activeScreen.set({ type: "convert", format });
+}
+
+export function closeScreen() {
+  _activeScreen.set(null);
+}
 
 export async function completeOnboarding() {
   _showOnboarding.set(false);
@@ -335,27 +373,25 @@ export async function updateSettings(patch: Partial<AppSettings>) {
 export async function openCaptureFlow(opts?: {
   targetDocId?: string;
   presetMode?: ScanDocument["docType"];
+  scannerMode?: ScannerMode;
   addTimestamp?: boolean;
   forcedFilter?: FilterPreset;
+  convertAfter?: ConvertFormat;
 }) {
-  const addTimestamp = opts?.addTimestamp ?? _settings().addTimestampByDefault;
+  const mode: ScannerMode =
+    opts?.scannerMode ??
+    (opts?.presetMode === "whiteboard"
+      ? "whiteboard"
+      : opts?.presetMode === "id-card"
+        ? "id-card"
+        : "docs");
 
-  // On Android & iOS phones with a native camera, launch the OS camera directly on tap
-  if ((platform.os === "android" || platform.os === "ios") && (await isNativeCameraAvailable())) {
-    await startCameraCapture({
-      targetDocId: opts?.targetDocId,
-      addTimestamp,
-      forcedFilter: opts?.forcedFilter,
-    });
-    return;
-  }
-
-  _activeModal.set({
-    type: "capture-sheet",
+  openScannerScreen({
+    mode,
     targetDocId: opts?.targetDocId,
-    presetMode: opts?.presetMode ?? "document",
-    addTimestamp,
+    addTimestamp: opts?.addTimestamp ?? _settings().addTimestampByDefault,
     forcedFilter: opts?.forcedFilter,
+    convertAfter: opts?.convertAfter,
   });
 }
 
@@ -382,7 +418,15 @@ export async function startCameraCapture(opts?: {
 export async function openEditorForRawImage(
   dataUrl: string,
   title: string,
-  opts?: { targetDocId?: string; addTimestamp?: boolean; forcedFilter?: FilterPreset; ocrText?: string },
+  opts?: {
+    targetDocId?: string;
+    addTimestamp?: boolean;
+    forcedFilter?: FilterPreset;
+    ocrText?: string;
+    docType?: ScanDocument["docType"];
+    autoOcr?: boolean;
+    convertAfter?: ConvertFormat;
+  },
 ) {
   _busyMessage.set("Detecting document edges...");
   try {
@@ -403,7 +447,7 @@ export async function openEditorForRawImage(
       mode: opts?.targetDocId ? "add-page" : "new-doc",
       docId: opts?.targetDocId,
       title,
-      docType: "document",
+      docType: opts?.docType ?? "document",
       originalUrl: dataUrl,
       processedUrl: processed.dataUrl,
       width: processed.width,
@@ -416,6 +460,8 @@ export async function openEditorForRawImage(
       contrast: 4,
       ocrText: opts?.ocrText || `${title}\nImported into Leafscan.`,
       timestampOverlay: ts,
+      autoOcr: opts?.autoOcr,
+      convertAfter: opts?.convertAfter,
     });
   } finally {
     _busyMessage.set(null);
@@ -577,23 +623,145 @@ export async function commitScanEditor() {
   _activeDocId.set(newDoc.id);
   await persistAll();
   showToast(`Saved "${newDoc.title}"`);
+
+  if (s.autoOcr && newDoc.pages[0]) {
+    _activeModal.set({ type: "ocr", docId: newDoc.id, pageId: newDoc.pages[0].id });
+  } else if (s.convertAfter) {
+    await convertDocumentToFormat(newDoc.id, s.convertAfter);
+  }
 }
 
-// --- Direct Imports ---
-export async function importImagesFromDevice(targetDocId?: string) {
-  const picked = await pickImages(true);
-  if (picked.length === 0) {
-    return;
+export async function saveBatchDocument(
+  title: string,
+  entries: {
+    originalUrl: string;
+    processedUrl: string;
+    width: number;
+    height: number;
+    byteSize: number;
+    crop: CropQuad;
+    filter: FilterPreset;
+  }[],
+  targetDocId?: string,
+): Promise<string | null> {
+  if (entries.length === 0) return null;
+  const now = Date.now();
+  const pages: ScanPage[] = entries.map((e, i) => ({
+    id: nextId("page"),
+    originalUrl: e.originalUrl,
+    processedUrl: e.processedUrl,
+    width: e.width,
+    height: e.height,
+    byteSize: e.byteSize,
+    crop: e.crop,
+    rotation: 0,
+    filter: e.filter,
+    brightness: 0,
+    contrast: 6,
+    eraseBoxes: [],
+    ocrText: `${title} — Page ${i + 1}`,
+  }));
+
+  if (targetDocId) {
+    _documents.update((list) =>
+      list.map((d) => (d.id === targetDocId ? { ...d, updatedAt: now, pages: [...d.pages, ...pages] } : d)),
+    );
+    await persistAll();
+    showToast(`Added ${pages.length} pages`);
+    return targetDocId;
   }
 
-  if (picked.length === 1) {
-    const item = picked[0];
+  const doc: ScanDocument = {
+    id: nextId("doc"),
+    title,
+    folderId: _activeFolderId(),
+    pages,
+    createdAt: now,
+    updatedAt: now,
+    tags: ["Batch", entries[0].filter.toUpperCase()],
+    docType: "document",
+  };
+  _documents.update((list) => [doc, ...list]);
+  _activeDocId.set(doc.id);
+  await persistAll();
+  showToast(`Saved ${pages.length} pages`);
+  return doc.id;
+}
+
+export async function convertDocumentToFormat(docId: string, format: ConvertFormat) {
+  switch (format) {
+    case "word":
+      await exportDocConverted(docId, "word");
+      break;
+    case "excel":
+      await exportDocConverted(docId, "excel");
+      break;
+    case "txt":
+      await exportDocConverted(docId, "txt");
+      break;
+    case "pdf":
+      await exportDocAsPdf(docId);
+      break;
+    case "jpg":
+      await exportDocAsImages(docId);
+      break;
+    case "long-image":
+      await exportDocAsLongImage(docId);
+      break;
+  }
+}
+
+export async function importAndConvertFromGallery(format: ConvertFormat) {
+  const res = await pickImagesWithStatus(true);
+  if (res.error) {
+    showToast(`Photo picker failed: ${res.error}`, "error");
+    return;
+  }
+  if (res.items.length === 0) return;
+
+  if (res.items.length === 1) {
+    const item = res.items[0];
     const cleanName = item.name.replace(/\.[^.]+$/, "") || "Imported Scan";
-    await openEditorForRawImage(item.dataUrl, cleanName, { targetDocId });
+    await openEditorForRawImage(item.dataUrl, cleanName, { convertAfter: format });
     return;
   }
 
-  // Batch import multiple images into a single multi-page document
+  const createdDocId = await importPickedImagesAsBatch(res.items);
+  if (createdDocId) {
+    await convertDocumentToFormat(createdDocId, format);
+  }
+}
+
+export async function importAndConvertFromDevice(format: ConvertFormat) {
+  const res = await pickFilesWithStatus(true);
+  if (res.error) {
+    showToast(`File picker failed: ${res.error}`, "error");
+    return;
+  }
+  if (res.items.length === 0) return;
+
+  const images = res.items.filter((f) => f.type.startsWith("image/"));
+  if (images.length === 1) {
+    const item = images[0];
+    await openEditorForRawImage(item.dataUrl, item.name.replace(/\.[^.]+$/, "") || "Imported File", {
+      convertAfter: format,
+    });
+    return;
+  }
+  if (images.length > 1) {
+    const createdDocId = await importPickedImagesAsBatch(images);
+    if (createdDocId) {
+      await convertDocumentToFormat(createdDocId, format);
+    }
+    return;
+  }
+  showToast(`Select an image or saved document to convert to ${format.toUpperCase()}`, "info");
+}
+
+async function importPickedImagesAsBatch(
+  picked: { name: string; dataUrl: string }[],
+  targetDocId?: string,
+): Promise<string | null> {
   _busyMessage.set(`Importing ${picked.length} pages...`);
   try {
     const pages: ScanPage[] = [];
@@ -629,37 +797,59 @@ export async function importImagesFromDevice(targetDocId?: string) {
       _documents.update((list) =>
         list.map((d) => (d.id === targetDocId ? { ...d, updatedAt: now, pages: [...d.pages, ...pages] } : d)),
       );
+      await persistAll();
       showToast(`Added ${pages.length} pages`);
-    } else {
-      const doc: ScanDocument = {
-        id: nextId("doc"),
-        title: `Batch Import (${pages.length} pages)`,
-        folderId: _activeFolderId(),
-        pages,
-        createdAt: now,
-        updatedAt: now,
-        tags: ["Batch", "Imported"],
-        docType: "document",
-      };
-      _documents.update((list) => [doc, ...list]);
-      _activeDocId.set(doc.id);
-      showToast(`Imported ${pages.length} pages`);
+      return targetDocId;
     }
+    const doc: ScanDocument = {
+      id: nextId("doc"),
+      title: `Batch Import (${pages.length} pages)`,
+      folderId: _activeFolderId(),
+      pages,
+      createdAt: now,
+      updatedAt: now,
+      tags: ["Batch", "Imported"],
+      docType: "document",
+    };
+    _documents.update((list) => [doc, ...list]);
+    _activeDocId.set(doc.id);
     await persistAll();
+    showToast(`Imported ${pages.length} pages`);
+    return doc.id;
   } finally {
     _busyMessage.set(null);
   }
 }
 
-export async function importFilesFromDevice() {
-  const picked = await pickFiles(true);
-  if (picked.length === 0) {
-    showToast("No file selected", "info");
+// --- Direct Imports ---
+export async function importImagesFromDevice(targetDocId?: string) {
+  const res = await pickImagesWithStatus(true);
+  if (res.error) {
+    showToast(`Photo picker failed: ${res.error}`, "error");
+    return;
+  }
+  if (res.items.length === 0) return;
+
+  if (res.items.length === 1) {
+    const item = res.items[0];
+    const cleanName = item.name.replace(/\.[^.]+$/, "") || "Imported Scan";
+    await openEditorForRawImage(item.dataUrl, cleanName, { targetDocId });
     return;
   }
 
+  await importPickedImagesAsBatch(res.items, targetDocId);
+}
+
+export async function importFilesFromDevice() {
+  const res = await pickFilesWithStatus(true);
+  if (res.error) {
+    showToast(`File picker failed: ${res.error}`, "error");
+    return;
+  }
+  if (res.items.length === 0) return;
+
   // Handle JSON backup restore if user picks a Leafscan backup
-  const jsonFile = picked.find((f) => f.name.endsWith(".json"));
+  const jsonFile = res.items.find((f) => f.name.toLowerCase().endsWith(".json"));
   if (jsonFile && jsonFile.dataUrl.includes(",")) {
     try {
       const decoded = atob(jsonFile.dataUrl.split(",")[1]);
@@ -677,14 +867,18 @@ export async function importFilesFromDevice() {
     }
   }
 
-  const images = picked.filter((f) => f.type.startsWith("image/"));
-  if (images.length > 0) {
+  const images = res.items.filter((f) => f.type.startsWith("image/"));
+  if (images.length === 1) {
     const item = images[0];
     await openEditorForRawImage(item.dataUrl, item.name.replace(/\.[^.]+$/, "") || "Imported File");
     return;
   }
+  if (images.length > 1) {
+    await importPickedImagesAsBatch(images);
+    return;
+  }
 
-  showToast(`Imported metadata for ${picked[0].name}`, "info");
+  showToast(`Selected "${res.items[0].name}" — pick an image or Leafscan .json backup to import`, "info");
 }
 
 // --- Document & Page Mutations ---
@@ -1154,45 +1348,36 @@ export async function clearAllDocuments() {
 
 // --- Unified Tool Launcher ---
 export async function launchTool(tool: ToolId, docId?: string) {
-  const resolveDoc = (): ScanDocument | undefined => {
-    if (docId) return _documents().find((d) => d.id === docId);
-    const active = activeDocument();
-    if (active) return active;
-    return _documents()[0];
-  };
-
   switch (tool) {
     case "smart-scan":
-      await openCaptureFlow({ presetMode: "document" });
-      return;
     case "batch-scan":
-      await openCaptureFlow({ presetMode: "document" });
+      openScannerScreen({ mode: "docs" });
       return;
     case "timestamp":
-      await openCaptureFlow({ presetMode: "document", addTimestamp: true });
+      openScannerScreen({ mode: "docs", addTimestamp: true });
       return;
     case "whiteboard":
-      await openCaptureFlow({ presetMode: "whiteboard", forcedFilter: "whiteboard" });
+      openScannerScreen({ mode: "whiteboard", forcedFilter: "whiteboard" });
       return;
     case "formula":
-      await openCaptureFlow({ presetMode: "document", forcedFilter: "bw" });
+      openScannerScreen({ mode: "formula", forcedFilter: "bw" });
       return;
     case "book":
     case "slides":
-      await openCaptureFlow({ presetMode: "document", forcedFilter: "magic" });
+      openScannerScreen({ mode: "book", forcedFilter: "magic" });
       return;
     case "id-cards":
     case "id-photo":
-      _activeModal.set({ type: "id-card" });
+      openScannerScreen({ mode: "id-card" });
       return;
     case "import-images":
       await importImagesFromDevice();
       return;
     case "import-files":
-      await importFilesFromDevice();
+      openImportFilesScreen();
       return;
     case "qr-scan":
-      _activeModal.set({ type: "qr-scan" });
+      openScannerScreen({ mode: "qr" });
       return;
     case "backup":
       await exportLocalBackup();
@@ -1204,22 +1389,25 @@ export async function launchTool(tool: ToolId, docId?: string) {
       break;
   }
 
-  // Document-targeted tools: if user didn't pass a specific doc and has >1 docs, let them pick
-  const allDocs = _documents();
-  if (allDocs.length === 0) {
-    showToast("Scan or import a document first", "info");
-    openCaptureFlow();
-    return;
-  }
+  // Format conversion tools launched without an explicit docId open the full CamScanner ConvertScreen
+  const explicitTargetId = docId ?? activeDocument()?.id;
+  if (!explicitTargetId) {
+    const convertMap: Partial<Record<ToolId, ConvertFormat>> = {
+      "to-word": "word",
+      "to-excel": "excel",
+      "to-txt": "txt",
+      "pdf-to-images": "jpg",
+      "pdf-to-long-image": "long-image",
+    };
+    const fmt = convertMap[tool];
+    if (fmt) {
+      openConvertScreen(fmt);
+      return;
+    }
 
-  if (!docId && !activeDocument() && allDocs.length > 1) {
+    // Document-action tools ALWAYS open SelectDocumentScreen (Scan New / Gallery / Choose Doc)
     const labels: Partial<Record<ToolId, [string, string]>> = {
-      "extract-text": ["Extract Text (OCR)", "Choose a document to extract editable text from"],
-      "to-word": ["Convert to Word (.doc)", "Choose a document to export as Word"],
-      "to-excel": ["Convert to Spreadsheet (.csv)", "Choose a document to export as CSV"],
-      "to-txt": ["Convert to Plain Text (.txt)", "Choose a document to export as text"],
-      "pdf-to-images": ["PDF to Images", "Choose a document to export every page as an image"],
-      "pdf-to-long-image": ["PDF to Long Image", "Choose a document to stitch into one vertical PNG"],
+      "extract-text": ["Extract Text (OCR)", "Scan a page or pick a document to extract text"],
       sign: ["Sign Document", "Choose a document to place your signature on"],
       watermark: ["Add Watermark", "Choose a document to stamp a custom watermark on"],
       "smart-erase": ["Smart Erase", "Choose a document to clean or redact areas"],
@@ -1231,11 +1419,15 @@ export async function launchTool(tool: ToolId, docId?: string) {
       print: ["Print Document", "Choose a document to print"],
     };
     const [title, subtitle] = labels[tool] ?? ["Choose Document", "Select a document to continue"];
-    _activeModal.set({ type: "pick-doc", tool, title, subtitle });
+    _activeScreen.set({ type: "select-doc", tool, title, subtitle });
     return;
   }
 
-  const target = resolveDoc();
+  await runDocumentTool(tool, explicitTargetId);
+}
+
+export async function runDocumentTool(tool: ToolId, docId: string) {
+  const target = _documents().find((d) => d.id === docId);
   if (!target) return;
   const firstPage = target.pages[0];
   if (!firstPage) return;

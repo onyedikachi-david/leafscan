@@ -138,6 +138,31 @@ export type ToolId =
   | "print"
   | "backup";
 
+export type ScannerMode =
+  | "docs"
+  | "id-card"
+  | "book"
+  | "whiteboard"
+  | "ocr"
+  | "qr"
+  | "formula";
+
+export type ConvertFormat = "word" | "excel" | "pdf" | "jpg" | "long-image" | "txt";
+
+export type ActiveScreen =
+  | null
+  | {
+      type: "scanner";
+      mode: ScannerMode;
+      targetDocId?: string;
+      addTimestamp?: boolean;
+      forcedFilter?: FilterPreset;
+      convertAfter?: ConvertFormat;
+    }
+  | { type: "import-files" }
+  | { type: "convert"; format: ConvertFormat }
+  | { type: "select-doc"; tool: ToolId; title: string; subtitle: string };
+
 export interface ToastMessage {
   id: number;
   text: string;

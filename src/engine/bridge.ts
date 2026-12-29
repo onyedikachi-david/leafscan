@@ -69,7 +69,9 @@ async function fileToDataUrl(file: File, fallbackMime = "image/jpeg"): Promise<s
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   const mime = file.type || fallbackMime;
-  return `data:${mime};base64,${bytesToBase64(bytes)}`;
+  const g = globalThis as unknown as { Buffer?: { from(data: Uint8Array): { toString(enc: string): string } } };
+  const b64 = g.Buffer ? g.Buffer.from(bytes).toString("base64") : bytesToBase64(bytes);
+  return `data:${mime};base64,${b64}`;
 }
 
 async function saveOrShareExport(
@@ -116,16 +118,19 @@ export interface PickedImage {
   height: number;
 }
 
-export async function pickImages(multiple = true): Promise<PickedImage[]> {
+export interface PickResult {
+  items: PickedImage[];
+  error?: string;
+}
+
+export async function pickImagesWithStatus(multiple = true): Promise<PickResult> {
   if (platform.os !== "web") {
     try {
-      const picked = await Picker.pickImages({
-        multiple,
-        limit: multiple ? 20 : 1,
-        maxDimension: 2048,
-        quality: 0.9,
-        format: "compatible",
-      });
+      const picked = await Picker.pickImages(
+        multiple
+          ? { multiple: true, limit: 20, maxDimension: 2048, quality: 0.9, format: "compatible" }
+          : { multiple: false, maxDimension: 2048, quality: 0.9, format: "compatible" },
+      );
       const out: PickedImage[] = [];
       for (const item of picked) {
         const dataUrl = await fileToDataUrl(item.file, "image/jpeg");
@@ -138,39 +143,47 @@ export async function pickImages(multiple = true): Promise<PickedImage[]> {
           height: item.size.height || 1600,
         });
       }
-      return out;
-    } catch {
-      return [];
+      return { items: out };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { items: [], error: msg };
     }
   }
 
   const res = await callHost<PickedImage[]>("leafscan.pickImages", { multiple });
-  return res ?? [];
+  return { items: res ?? [] };
 }
 
-export async function pickFiles(multiple = true): Promise<PickedImage[]> {
+export async function pickImages(multiple = true): Promise<PickedImage[]> {
+  const res = await pickImagesWithStatus(multiple);
+  return res.items;
+}
+
+export async function pickFilesWithStatus(multiple = true): Promise<PickResult> {
   if (platform.os !== "web") {
     try {
-      const picked = await Picker.pickFiles({
-        multiple,
-        limit: multiple ? 20 : 1,
-        filters: [
-          {
-            name: "Images & Backups",
-            extensions: ["png", "jpg", "jpeg", "webp", "json"],
-          },
-        ],
-      });
+      // Omit restrictive filters on native so Android ACTION_OPEN_DOCUMENT uses "*/*"
+      // and surfaces File Manager, Google Drive, Downloads, PDFs, images, and backups reliably.
+      const picked = await Picker.pickFiles(
+        multiple ? { multiple: true, limit: 20 } : { multiple: false },
+      );
       const out: PickedImage[] = [];
       for (const entry of picked) {
         if (!entry.file || entry.status !== "read") continue;
+        const lower = (entry.name || entry.file.name || "").toLowerCase();
         const mime =
           entry.type ||
-          (entry.name.toLowerCase().endsWith(".json")
+          (lower.endsWith(".json")
             ? "application/json"
-            : entry.name.toLowerCase().endsWith(".png")
-              ? "image/png"
-              : "image/jpeg");
+            : lower.endsWith(".pdf")
+              ? "application/pdf"
+              : lower.endsWith(".png")
+                ? "image/png"
+                : lower.endsWith(".webp")
+                  ? "image/webp"
+                  : lower.endsWith(".txt")
+                    ? "text/plain"
+                    : "image/jpeg");
         const dataUrl = await fileToDataUrl(entry.file, mime);
         out.push({
           name: entry.name || entry.file.name || "File",
@@ -181,14 +194,20 @@ export async function pickFiles(multiple = true): Promise<PickedImage[]> {
           height: 1600,
         });
       }
-      return out;
-    } catch {
-      return [];
+      return { items: out };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { items: [], error: msg };
     }
   }
 
   const res = await callHost<PickedImage[]>("leafscan.pickFiles", { multiple });
-  return res ?? [];
+  return { items: res ?? [] };
+}
+
+export async function pickFiles(multiple = true): Promise<PickedImage[]> {
+  const res = await pickFilesWithStatus(multiple);
+  return res.items;
 }
 
 export interface CameraResult {
@@ -199,6 +218,42 @@ export interface CameraResult {
   width?: number;
   height?: number;
   byteSize?: number;
+}
+
+export function isLiveCameraSupported(): boolean {
+  if (platform.os === "web") return true;
+  try {
+    return LeafscanCv.liveCameraSupported();
+  } catch {
+    return false;
+  }
+}
+
+export async function requestCameraPermission(): Promise<boolean> {
+  if (platform.os === "web") return true;
+  try {
+    return await LeafscanCv.requestCameraPermission();
+  } catch {
+    return true;
+  }
+}
+
+export async function readCapturedPhotoDataUrl(path: string): Promise<string> {
+  return await LeafscanCv.readCaptureDataUrl(path);
+}
+
+export async function splitBookSpreadImage(dataUrl: string): Promise<ProcessedImageResult[]> {
+  if (platform.os !== "web" && dataUrl.includes(";base64,")) {
+    try {
+      const json = await LeafscanCv.splitBookSpread(dataUrl);
+      return JSON.parse(json) as ProcessedImageResult[];
+    } catch {
+      // Fallback below
+    }
+  }
+  const res = await callHost<ProcessedImageResult[]>("leafscan.splitBookSpread", { dataUrl });
+  if (res && res.length === 2) return res;
+  return [{ dataUrl, width: 1000, height: 1400, byteSize: Math.round(dataUrl.length * 0.75) }];
 }
 
 export async function isNativeCameraAvailable(): Promise<boolean> {

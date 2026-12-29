@@ -754,7 +754,99 @@ async function runOnDeviceOcr(player, dataUrl, lang = "eng") {
   }
 }
 
+async function splitBookSpread(dataUrl) {
+  const img = await loadImage(dataUrl);
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const makeHalf = (sx, sy, sw, sh) => {
+    const c = createCanvas(sw, sh);
+    c.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    const out = c.toDataURL("image/jpeg", 0.9);
+    return { dataUrl: out, width: sw, height: sh, byteSize: dataUrlByteSize(out) };
+  };
+  if (h >= w) {
+    const mid = Math.floor(h / 2);
+    return [makeHalf(0, 0, w, mid), makeHalf(0, mid, w, h - mid)];
+  }
+  const mid = Math.floor(w / 2);
+  return [makeHalf(0, 0, mid, h), makeHalf(mid, 0, w - mid, h)];
+}
+
+function createWebCameraComponent(ctx) {
+  const element = document.createElement("div");
+  element.style.cssText = "width:100%;height:100%;background:#050708;position:relative;overflow:hidden;";
+  const video = document.createElement("video");
+  video.autoplay = true;
+  video.playsInline = true;
+  video.muted = true;
+  video.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+  element.appendChild(video);
+
+  let stream = null;
+  let hd = true;
+  let dead = false;
+
+  const start = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      ctx.emit("error", { message: "Live camera preview unavailable in this browser — use Gallery or System Camera." });
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      if (dead) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      ctx.emit("ready", { width: video.videoWidth || 1280, height: video.videoHeight || 720 });
+    } catch (err) {
+      ctx.emit("error", { message: err?.message || "Camera permission unavailable" });
+    }
+  };
+  start();
+
+  return {
+    element,
+    setProp(name, value) {
+      if (name === "hd") hd = value !== false;
+    },
+    command(name) {
+      if (name !== "capture") return;
+      if (!video.videoWidth || !video.videoHeight) {
+        ctx.emit("error", { message: "Camera frame not ready yet" });
+        return;
+      }
+      const maxDim = hd ? 2048 : 1440;
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const scale = Math.min(1, maxDim / Math.max(vw, vh));
+      const cw = Math.max(1, Math.round(vw * scale));
+      const ch = Math.max(1, Math.round(vh * scale));
+      const canvas = createCanvas(cw, ch);
+      canvas.getContext("2d").drawImage(video, 0, 0, cw, ch);
+      const dataUrl = canvas.toDataURL("image/jpeg", hd ? 0.92 : 0.84);
+      ctx.emit("captured", { dataUrl, width: cw, height: ch });
+    },
+    destroy() {
+      dead = true;
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+    },
+  };
+}
+
 export async function createHost(player) {
+  if (player && typeof player.registerComponent === "function") {
+    player.registerComponent("leafscan.camera", (ctx) => createWebCameraComponent(ctx));
+  }
+
   const handlers = new Map([
     ["leafscan.ping", () => ({ ok: true, platform: "web" })],
     ["leafscan.pickImages", (args) => pickLocalFiles("image/*", args?.multiple !== false)],
@@ -780,6 +872,7 @@ export async function createHost(player) {
       },
     ],
     ["leafscan.composeIdCard", (args) => composeIdCardSheet(args.frontUrl, args.backUrl)],
+    ["leafscan.splitBookSpread", (args) => splitBookSpread(args.dataUrl)],
     ["leafscan.stitchLongImage", (args) => stitchLongImage(args.urls || [])],
     [
       "leafscan.downloadFile",

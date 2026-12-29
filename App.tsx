@@ -1,9 +1,12 @@
-import { mount, Text, token, View, windowSize } from "nsh";
+import { mount, safeArea, Text, token, View, windowSize } from "nsh";
 import { Window } from "nsh/desktop";
 import { Head } from "nsh/web";
+import { ConvertScreen, SelectDocumentScreen } from "./src/components/ConvertScreen";
 import { DocumentViewer } from "./src/components/DocumentViewer";
+import { ImportFilesScreen } from "./src/components/ImportFilesScreen";
 import { OnboardingFlow } from "./src/components/OnboardingFlow";
 import { ScanEditorModal } from "./src/components/ScanEditorModal";
+import { ScannerCameraScreen } from "./src/components/ScannerCameraScreen";
 import { ActiveModalHost } from "./src/components/ToolModals";
 import { FilesPage } from "./src/pages/FilesPage";
 import { HomePage } from "./src/pages/HomePage";
@@ -11,6 +14,7 @@ import { SettingsPage } from "./src/pages/SettingsPage";
 import { ToolsPage } from "./src/pages/ToolsPage";
 import {
   activeDocId,
+  activeScreen,
   activeTab,
   busyMessage,
   documents,
@@ -27,7 +31,6 @@ import { Icon, type IconName } from "./src/ui/Icons";
 import {
   GlassPanel,
   glassStateStyle,
-  glassSurfaceStyle,
   solidPrimaryActiveStyle,
   solidPrimaryButtonStyle,
 } from "./src/ui/LiquidGlass";
@@ -44,7 +47,7 @@ function LeafscanApp() {
 
   const isWide = () => windowSize().width >= 820;
   const showFab = () =>
-    (activeTab() === "home" || activeTab() === "files") && !activeDocId() && !showOnboarding();
+    (activeTab() === "home" || activeTab() === "files") && !activeDocId() && !activeScreen() && !showOnboarding();
 
   const handleFileDrop = async (e: {
     files: { file: File | null; name: string; type: string; size: number; status: "read" | "tooLarge" }[];
@@ -223,18 +226,45 @@ function LeafscanApp() {
         )}
       </If>
 
-      {/* Full-Screen Overlays, Modals & Creative First-Launch Onboarding */}
+      {/* Full-Screen Overlays, CamScanner Screens, Modals & Onboarding */}
       <DocumentViewer />
       <ScanEditorModal />
+      <If when={activeScreen()?.type === "scanner"}>
+        {() => {
+          const s = activeScreen() as Extract<NonNullable<ReturnType<typeof activeScreen>>, { type: "scanner" }>;
+          return (
+            <ScannerCameraScreen
+              initialMode={s.mode}
+              targetDocId={s.targetDocId}
+              addTimestamp={s.addTimestamp}
+              forcedFilter={s.forcedFilter}
+              convertAfter={s.convertAfter}
+            />
+          );
+        }}
+      </If>
+      <If when={activeScreen()?.type === "import-files"}>{() => <ImportFilesScreen />}</If>
+      <If when={activeScreen()?.type === "convert"}>
+        {() => {
+          const s = activeScreen() as Extract<NonNullable<ReturnType<typeof activeScreen>>, { type: "convert" }>;
+          return <ConvertScreen initialFormat={s.format} />;
+        }}
+      </If>
+      <If when={activeScreen()?.type === "select-doc"}>
+        {() => {
+          const s = activeScreen() as Extract<NonNullable<ReturnType<typeof activeScreen>>, { type: "select-doc" }>;
+          return <SelectDocumentScreen tool={s.tool} title={s.title} subtitle={s.subtitle} />;
+        }}
+      </If>
       <ActiveModalHost />
       <If when={showOnboarding()}>{() => <OnboardingFlow />}</If>
 
-      {/* Busy Processing Glass Pill */}
+      {/* Busy Processing Pill */}
       <If when={Boolean(busyMessage())}>
         {() => (
           <View
             class="absolute inset-0 items-center justify-center"
-            style={{ backgroundColor: "rgba(10, 11, 14, 0.42)", backdropFilter: "blur(6px)", zIndex: 70 }}
+            style={{ backgroundColor: "rgba(10, 11, 14, 0.44)", backdropFilter: "blur(6px)", zIndex: 110 }}
           >
             <GlassPanel elevation="floating" class="px-5 py-3.5 rounded-full flex-row items-center gap-3">
               <Icon name="sparkles" size={18} color={token("foreground")} />
@@ -244,40 +274,70 @@ function LeafscanApp() {
         )}
       </If>
 
-      {/* Floating Solid Glass Toast Stack */}
+      {/* Bottom Floating Toast Stack (cleanly above mobile bottom dock & safe-area) */}
       <If when={toasts().length > 0}>
         {() => (
           <View
+            testID="toast-stack"
             class="absolute left-4 right-4 items-center gap-2"
-            style={{ top: 18, zIndex: 80, pointerEvents: "none" }}
+            style={{
+              bottom: activeScreen()
+                ? safeArea().bottom + 28
+                : isWide()
+                  ? 26
+                  : safeArea().bottom + 90,
+              zIndex: 120,
+              pointerEvents: "none",
+            }}
           >
             <Each of={toasts()} key={(t) => t.id}>
-              {(toast) => (
-                <View
-                  class={`px-4 py-2.5 rounded-full ${
-                    toast().tone === "error"
-                      ? "bg-destructive"
-                      : toast().tone === "info"
-                        ? ""
-                        : "bg-primary"
-                  }`}
-                  style={
-                    toast().tone === "info"
-                      ? glassSurfaceStyle("floating", false)
-                      : toast().tone === "error"
-                        ? { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.24), 0 10px 24px -10px rgba(0,0,0,0.4)" }
-                        : solidPrimaryButtonStyle()
-                  }
-                >
-                  <Text
-                    class={`text-xs font-bold ${
-                      toast().tone === "info" ? "text-foreground" : "text-primary-foreground"
-                    }`}
+              {(toast) => {
+                const isErr = () => toast().tone === "error";
+                const isSuccess = () => toast().tone === "success";
+                return (
+                  <View
+                    class="flex-row items-center gap-2.5 px-4 py-2.5 rounded-full"
+                    style={{
+                      maxWidth: 360,
+                      backgroundColor: isErr()
+                        ? "#dc2626"
+                        : isSuccess()
+                          ? "#11161b"
+                          : "#181b21",
+                      borderWidth: 1,
+                      borderColor: isErr()
+                        ? "rgba(255,255,255,0.22)"
+                        : isSuccess()
+                          ? "rgba(24,196,153,0.42)"
+                          : "rgba(255,255,255,0.14)",
+                      boxShadow: "0 12px 28px -8px rgba(0, 0, 0, 0.42)",
+                    }}
                   >
-                    {toast().text}
-                  </Text>
-                </View>
-              )}
+                    <View
+                      class="w-5 h-5 rounded-full items-center justify-center"
+                      style={{
+                        backgroundColor: isErr()
+                          ? "rgba(255,255,255,0.22)"
+                          : isSuccess()
+                            ? "rgba(24,196,153,0.2)"
+                            : "rgba(255,255,255,0.14)",
+                      }}
+                    >
+                      <Icon
+                        name={isErr() ? "close" : isSuccess() ? "check" : "sparkles"}
+                        size={12}
+                        color={isErr() ? "#ffffff" : isSuccess() ? "#18c499" : "#e5e7eb"}
+                      />
+                    </View>
+                    <Text
+                      class="text-xs font-semibold line-clamp-2"
+                      style={{ color: "#f8fafc", flexShrink: 1 }}
+                    >
+                      {toast().text}
+                    </Text>
+                  </View>
+                );
+              }}
             </Each>
           </View>
         )}

@@ -49,7 +49,10 @@ export type IconName =
   | "moon"
   | "upload"
   | "chevron-right"
-  | "layers";
+  | "layers"
+  | "flash"
+  | "flash-off"
+  | "device";
 
 // Stroke-based crisp 24x24 icon paths
 const STROKE_PATHS: Record<IconName, string[]> = {
@@ -300,6 +303,20 @@ const STROKE_PATHS: Record<IconName, string[]> = {
     "M12 4L20 8.5L12 13L4 8.5L12 4Z",
     "M4 13L12 17.5L20 13",
     "M4 16.8L12 20.8L20 16.8",
+  ],
+  flash: [
+    "M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z",
+  ],
+  "flash-off": [
+    "M13 2L9.5 7",
+    "M13.5 10.5H19.5L15.5 15.5",
+    "M11.5 13.5H4.5L7.5 9.5",
+    "M11.5 13.5L10.5 22L13.5 18",
+    "M3 3L21 21",
+  ],
+  device: [
+    "M7 3H17C18.1 3 19 3.9 19 5V19C19 20.1 18.1 21 17 21H7C5.9 21 5 20.1 5 19V5C5 3.9 5.9 3 7 3Z",
+    "M11 18H13",
   ],
 };
 
