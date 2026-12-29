@@ -112,22 +112,22 @@ export function ToolsPage() {
           <View class="flex-row items-center gap-2">
             <GlassPanel
               role="button"
-              elevation="regular"
+              elevation="control"
               onPress={() => openModal({ type: "whats-new" })}
-              class="flex-row items-center gap-1.5 px-3.5 py-2 rounded-full"
+              class="flex-row items-center gap-1.5 px-3.5 py-2 rounded-xl"
             >
-              <Icon name="leaf" size={14} color={token("primary")} />
-              <Text class="text-xs font-bold text-primary">What's New</Text>
+              <Icon name="leaf" size={14} color={token("pill-emerald-fg")} />
+              <Text class="text-xs font-bold text-foreground">What's New</Text>
             </GlassPanel>
             <GlassPanel
               role="button"
-              elevation="regular"
+              elevation="control"
               accessibilityLabel="Search tools"
               onPress={() => {
                 showSearch.update((v) => !v);
                 if (!showSearch()) query.set("");
               }}
-              class="w-9 h-9 rounded-full items-center justify-center"
+              class="w-9 h-9 rounded-xl items-center justify-center"
             >
               <Icon name="search" size={17} color={token("foreground")} />
             </GlassPanel>
@@ -136,7 +136,7 @@ export function ToolsPage() {
 
         <If when={showSearch()}>
           {() => (
-            <GlassPanel elevation="strong" class="flex-row items-center gap-2 px-4 h-10 rounded-full">
+            <GlassPanel elevation="control" class="flex-row items-center gap-2 px-4 h-10 rounded-xl">
               <Icon name="search" size={15} color={token("muted-foreground")} />
               <Input
                 value={query()}
@@ -148,7 +148,7 @@ export function ToolsPage() {
           )}
         </If>
 
-        {/* Floating Glass Category Capsule Strip */}
+        {/* Category Strip */}
         <Scroll horizontal scrollbar={false}>
           <View class="flex-row items-center gap-2 py-0.5">
             <Each of={CATEGORIES} key={(c) => c.id}>
@@ -156,7 +156,7 @@ export function ToolsPage() {
                 <GlassPanel
                   role="button"
                   testID={`tools-cat-${cat().id}`}
-                  elevation={activeCat() === cat().id ? "strong" : "subtle"}
+                  elevation={activeCat() === cat().id ? "strong" : "control"}
                   onPress={() => activeCat.set(cat().id)}
                   class="px-4 py-1.5 rounded-full"
                   style={
@@ -183,7 +183,7 @@ export function ToolsPage() {
         <View class="gap-4">
           <Each of={visibleSections()} key={(s) => s.id}>
             {(section) => (
-              <GlassPanel elevation="regular" class="p-4 rounded-[26px]">
+              <GlassPanel elevation="regular" class="p-4 rounded-[20px]">
                 <Text class="text-sm font-bold text-foreground mb-2 px-1">{section().title}</Text>
                 <View class="flex-row flex-wrap">
                   <Each of={section().items} key={(item) => item.id}>

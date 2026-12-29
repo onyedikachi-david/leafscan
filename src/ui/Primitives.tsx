@@ -103,7 +103,7 @@ export function AppButton(props: {
   const activeState = () => {
     if (props.disabled) return undefined;
     if (variant() === "primary") return solidPrimaryActiveStyle();
-    return { opacity: 0.84, transform: [{ scale: 0.98 }] };
+    return { opacity: 0.82, transform: [{ scale: 0.98 }] };
   };
 
   return (
@@ -129,6 +129,91 @@ export function AppButton(props: {
   );
 }
 
+/**
+ * Tactile native segmented control modeled on NSH's gallery UI:
+ * Recessed groove track + raised continuous-curve active thumb with crisp hairline,
+ * zero heavy black outlines and zero blur overhead inside scroll views.
+ */
+export function SegmentedControl<T extends string>(props: {
+  options: readonly { id: T; label: string; sub?: string; icon?: IconName; testID?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const dark = () => settings().themeMode === "dark";
+
+  return (
+    <View
+      class="flex-row p-1 rounded-[14px] gap-1"
+      style={{
+        backgroundColor: dark() ? "#111317" : "#e7eaef",
+        borderWidth: 1,
+        borderColor: dark() ? "rgba(255,255,255,0.06)" : "rgba(17,20,28,0.06)",
+        borderCurve: "continuous",
+      }}
+    >
+      {props.options.map((opt) => {
+        const selected = () => props.value === opt.id;
+        return (
+          <View
+            role="button"
+            testID={opt.testID}
+            onPress={() => props.onChange(opt.id)}
+            activeStyle={{ opacity: 0.84 }}
+            class="flex-1 py-2 px-2 rounded-[10px] items-center justify-center gap-0.5"
+            style={
+              selected()
+                ? {
+                    backgroundColor: dark() ? "#252932" : "#ffffff",
+                    borderWidth: 1,
+                    borderColor: dark() ? "rgba(255,255,255,0.12)" : "rgba(17,20,28,0.08)",
+                    borderCurve: "continuous",
+                    boxShadow: dark()
+                      ? "inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 3px rgba(0,0,0,0.42)"
+                      : "0 1px 3px rgba(17,20,28,0.10)",
+                  }
+                : {
+                    backgroundColor: "transparent",
+                    borderWidth: 1,
+                    borderColor: "transparent",
+                    borderCurve: "continuous",
+                  }
+            }
+          >
+            <View class="flex-row items-center justify-center gap-1.5">
+              <If when={Boolean(opt.icon)}>
+                {() => (
+                  <Icon
+                    name={opt.icon!}
+                    size={15}
+                    color={selected() ? token("foreground") : token("muted-foreground")}
+                  />
+                )}
+              </If>
+              <Text
+                class={`text-xs ${
+                  selected() ? "font-bold text-foreground" : "font-medium text-muted-foreground"
+                }`}
+              >
+                {opt.label}
+              </Text>
+            </View>
+            <If when={Boolean(opt.sub)}>
+              {() => (
+                <Text
+                  class="text-[10px]"
+                  style={{ color: selected() ? token("muted-foreground") : token("muted-foreground") }}
+                >
+                  {opt.sub}
+                </Text>
+              )}
+            </If>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export function ToolTile(props: {
   label: string;
   icon: IconName;
@@ -144,23 +229,20 @@ export function ToolTile(props: {
       testID={props.testID}
       role="button"
       onPress={props.onPress}
-      activeStyle={{ opacity: 0.82, transform: [{ scale: 0.96 }] }}
+      activeStyle={{ opacity: 0.8, transform: [{ scale: 0.95 }] }}
       class="items-center gap-2 py-2.5 px-1 rounded-2xl"
       style={{ flexBasis: "25%", width: "25%" }}
     >
       <View class="relative items-center justify-center">
         <View
-          class="items-center justify-center rounded-2xl"
+          class="items-center justify-center rounded-[16px]"
           style={{
             width: 50,
             height: 50,
             backgroundColor: pillColors(props.tone).bg,
-            borderWidth: 0,
-            backdropFilter: "blur(14px)",
-            glassEffect: "clear interactive",
-            boxShadow: dark()
-              ? "inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px rgba(255,255,255,0.07), 0 1px 2px rgba(0,0,0,0.16)"
-              : "inset 0 1px 0 rgba(255,255,255,0.88), 0 0 0 1px rgba(59,66,83,0.10), 0 1px 2px rgba(32,37,49,0.06)",
+            borderWidth: 1,
+            borderColor: dark() ? "rgba(255,255,255,0.08)" : "rgba(17,20,28,0.06)",
+            borderCurve: "continuous",
           }}
         >
           <Icon name={props.icon} size={22} color={pillColors(props.tone).fg} />
@@ -199,7 +281,7 @@ export function SectionHeader(props: {
             onPress={props.onAction}
             class="flex-row items-center gap-0.5 py-1 px-2.5 rounded-full"
           >
-            <Text class="text-xs font-semibold text-foreground/85">{props.actionLabel}</Text>
+            <Text class="text-xs font-semibold text-foreground">{props.actionLabel}</Text>
             <Icon name="chevron-right" size={13} color={token("muted-foreground")} />
           </GlassPanel>
         )}
@@ -238,10 +320,9 @@ export function ModalOverlay(props: {
 }) {
   return (
     <View
-      class="absolute inset-0 items-center justify-center p-4"
+      class="absolute inset-0 items-center justify-center p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       style={{
-        backgroundColor: "rgba(10, 11, 14, 0.46)",
-        backdropFilter: "blur(8px)",
+        backgroundColor: "rgba(8, 10, 14, 0.56)",
         zIndex: 50,
       }}
     >

@@ -1,6 +1,6 @@
 import { Canvas, Clipboard, Image, signal, Text, token, View } from "nsh";
 import { Input, Switch } from "nsh/base";
-import { createSampleScan, onOcrProgress, pickImages, runOnDeviceOcr, scanBarcodeFromImage } from "../engine/bridge";
+import { onOcrProgress, openLiveCamera, pickImages, runOnDeviceOcr, scanBarcodeFromImage } from "../engine/bridge";
 import {
   activeModal,
   applyEraseBoxesToPage,
@@ -22,84 +22,62 @@ import {
   setDocumentLockPin,
   showToast,
   startCameraCapture,
-  startScanFromSample,
   unlockDocument,
   updatePageOcrText,
 } from "../store";
-import type { CompressionTier, EraseBox, SampleKind, ScanPage } from "../types";
+import type { CompressionTier, EraseBox, FilterPreset, ScanPage } from "../types";
 import { Icon } from "../ui/Icons";
 import { AppButton, BadgePill, ModalOverlay } from "../ui/Primitives";
 import { SignatureModal } from "./SignatureModal";
 
-function CaptureSheetModal(props: { targetDocId?: string; addTimestamp?: boolean }) {
-  const samples: { kind: SampleKind; title: string; desc: string }[] = [
-    { kind: "invoice", title: "Consulting Invoice", desc: "Tilted invoice on desk for 4-pt dewarp" },
-    { kind: "nda", title: "NDA Contract", desc: "Legal page ideal for B&W + Signing" },
-    { kind: "whiteboard", title: "Sprint Whiteboard", desc: "Architecture diagram + glare cleanup" },
-    { kind: "formula", title: "Math & Formulas", desc: "Ruled notebook page + OCR extract" },
-    { kind: "notes", title: "Lecture Notes", desc: "Clean text page for PDF & Word export" },
-  ];
-
+function CaptureSheetModal(props: { targetDocId?: string; addTimestamp?: boolean; forcedFilter?: FilterPreset }) {
   return (
     <ModalOverlay
-      title={props.targetDocId ? "Add Page to Document" : "New Document Scan"}
-      subtitle="Capture with camera, import from device, or test with realistic sample scans"
+      title={props.targetDocId ? "Add Page to Document" : "New Scan"}
+      subtitle="Capture with your camera or import photos and files from this device"
       onClose={() => closeModal()}
     >
-      <View class="gap-4">
-        <View class="flex-row gap-2.5">
-          <View class="flex-1">
-            <AppButton
-              testID="capture-camera-btn"
-              label="Live Camera"
-              icon="camera"
-              fullWidth
-              onPress={() =>
-                startCameraCapture({ targetDocId: props.targetDocId, addTimestamp: props.addTimestamp })
-              }
-            />
-          </View>
-          <View class="flex-1">
-            <AppButton
-              testID="capture-import-img-btn"
-              label="Import Image"
-              variant="secondary"
-              icon="image"
-              fullWidth
-              onPress={() => {
-                closeModal();
-                importImagesFromDevice(props.targetDocId);
-              }}
-            />
-          </View>
-        </View>
+      <View class="gap-3">
+        <AppButton
+          testID="capture-camera-btn"
+          label="Take Photo with Camera"
+          icon="camera"
+          size="lg"
+          fullWidth
+          onPress={() =>
+            startCameraCapture({
+              targetDocId: props.targetDocId,
+              addTimestamp: props.addTimestamp,
+              forcedFilter: props.forcedFilter,
+            })
+          }
+        />
 
-        <View class="gap-2">
-          <Text class="text-xs font-bold text-muted-foreground">
-            INSTANT SAMPLE SCANS (TEST HOMOGRAPHY & FILTERS)
-          </Text>
-          <View class="gap-2">
-            {samples.map((item) => (
-              <View
-                role="button"
-                testID={`sample-scan-${item.kind}`}
-                onPress={() =>
-                  startScanFromSample(item.kind, {
-                    targetDocId: props.targetDocId,
-                    addTimestamp: props.addTimestamp,
-                  })
-                }
-                class="flex-row items-center justify-between p-3 rounded-xl bg-background border border-border active:bg-muted"
-              >
-                <View class="flex-1 pr-2">
-                  <Text class="text-sm font-semibold text-foreground">{item.title}</Text>
-                  <Text class="text-xs text-muted-foreground">{item.desc}</Text>
-                </View>
-                <Icon name="chevron-right" size={16} color={token("primary")} />
-              </View>
-            ))}
-          </View>
-        </View>
+        <AppButton
+          testID="capture-import-img-btn"
+          label="Choose Photos from Gallery"
+          variant="secondary"
+          icon="image"
+          size="lg"
+          fullWidth
+          onPress={() => {
+            closeModal();
+            importImagesFromDevice(props.targetDocId);
+          }}
+        />
+
+        <AppButton
+          testID="capture-import-file-btn"
+          label="Import Files from Device"
+          variant="outline"
+          icon="folder"
+          size="md"
+          fullWidth
+          onPress={() => {
+            closeModal();
+            importFilesFromDevice();
+          }}
+        />
       </View>
     </ModalOverlay>
   );
@@ -767,14 +745,20 @@ function LockPinModal(props: { docId: string; unlockMode?: boolean }) {
 }
 
 function IdCardModal() {
-  const title = signal("National ID Card (A4)");
+  const title = signal("ID Card (A4)");
   const frontUrl = signal<string>("");
   const backUrl = signal<string>("");
 
-  const loadSample = async (side: "front" | "back") => {
-    const s = await createSampleScan(side === "front" ? "id-front" : "id-back");
-    if (side === "front") frontUrl.set(s.dataUrl);
-    else backUrl.set(s.dataUrl);
+  const captureSide = async (side: "front" | "back") => {
+    const res = await openLiveCamera();
+    if (res.dataUrl) {
+      if (side === "front") frontUrl.set(res.dataUrl);
+      else backUrl.set(res.dataUrl);
+      return;
+    }
+    if (!res.available) {
+      await uploadSide(side);
+    }
   };
 
   const uploadSide = async (side: "front" | "back") => {
@@ -788,7 +772,7 @@ function IdCardModal() {
   return (
     <ModalOverlay
       title="ID Card 2-in-1 Scanner"
-      subtitle="Scan or import Front and Back to compose one print-ready A4 sheet"
+      subtitle="Scan or pick Front and Back to compose one print-ready A4 sheet"
       onClose={() => closeModal()}
       footer={
         <View class="flex-row justify-end gap-2">
@@ -826,8 +810,8 @@ function IdCardModal() {
               {() => <Image src={frontUrl()} style={{ width: "100%", height: 96, borderRadius: 8, objectFit: "cover" }} />}
             </If>
             <View class="flex-row gap-1.5">
-              <AppButton label="Upload" size="sm" variant="secondary" onPress={() => uploadSide("front")} />
-              <AppButton label="Sample" size="sm" variant="outline" onPress={() => loadSample("front")} />
+              <AppButton label="Camera" size="sm" variant="primary" onPress={() => captureSide("front")} />
+              <AppButton label="Gallery" size="sm" variant="secondary" onPress={() => uploadSide("front")} />
             </View>
           </View>
 
@@ -844,8 +828,8 @@ function IdCardModal() {
               {() => <Image src={backUrl()} style={{ width: "100%", height: 96, borderRadius: 8, objectFit: "cover" }} />}
             </If>
             <View class="flex-row gap-1.5">
-              <AppButton label="Upload" size="sm" variant="secondary" onPress={() => uploadSide("back")} />
-              <AppButton label="Sample" size="sm" variant="outline" onPress={() => loadSample("back")} />
+              <AppButton label="Camera" size="sm" variant="primary" onPress={() => captureSide("back")} />
+              <AppButton label="Gallery" size="sm" variant="secondary" onPress={() => uploadSide("back")} />
             </View>
           </View>
         </View>
@@ -957,7 +941,13 @@ export function ActiveModalHost() {
       <If when={Boolean(isType("capture-sheet"))}>
         {() => {
           const m = isType("capture-sheet")!;
-          return <CaptureSheetModal targetDocId={m.targetDocId} addTimestamp={m.addTimestamp} />;
+          return (
+            <CaptureSheetModal
+              targetDocId={m.targetDocId}
+              addTimestamp={m.addTimestamp}
+              forcedFilter={m.forcedFilter}
+            />
+          );
         }}
       </If>
       <If when={Boolean(isType("create-folder"))}>{() => <CreateFolderModal />}</If>

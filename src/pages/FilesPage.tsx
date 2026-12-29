@@ -75,15 +75,15 @@ export function FilesPage() {
   return (
     <Scroll class="flex-1 bg-transparent" contentStyle={{ paddingBottom: 112 }}>
       <View class="px-4 pt-4 gap-3.5">
-        {/* Floating Liquid Glass Header & Search */}
+        {/* Header & Search */}
         <View class="flex-row items-center gap-2.5">
-          <GlassPanel elevation="regular" class="flex-row items-center gap-2 px-3.5 h-10 rounded-full">
-            <Icon name="shield" size={16} color={token("primary")} />
-            <Text class="text-sm font-bold text-foreground">Local Vault</Text>
+          <GlassPanel elevation="control" class="flex-row items-center gap-2 px-3.5 h-10 rounded-xl">
+            <Icon name="shield" size={16} color={token("pill-emerald-fg")} />
+            <Text class="text-sm font-bold text-foreground">Vault</Text>
           </GlassPanel>
           <GlassPanel
-            elevation="strong"
-            class="flex-1 flex-row items-center gap-2 px-3.5 h-10 rounded-full"
+            elevation="control"
+            class="flex-1 flex-row items-center gap-2 px-3.5 h-10 rounded-xl"
           >
             <Icon name="search" size={15} color={token("muted-foreground")} />
             <Input
@@ -95,24 +95,24 @@ export function FilesPage() {
           </GlassPanel>
         </View>
 
-        {/* 3 Liquid Glass Quick Cards */}
+        {/* 3 Quick Action Cards */}
         <View class="flex-row gap-2.5">
           <GlassPanel
             role="button"
             elevation="regular"
             onPress={() => launchTool("import-files")}
-            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl"
+            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-[16px]"
           >
-            <Icon name="folder" size={23} color={token("pill-blue-fg")} />
+            <Icon name="folder" size={22} color={token("pill-blue-fg")} />
             <Text class="text-xs font-semibold text-foreground">Import Files</Text>
           </GlassPanel>
           <GlassPanel
             role="button"
             elevation="regular"
             onPress={() => launchTool("import-images")}
-            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl"
+            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-[16px]"
           >
-            <Icon name="image" size={23} color={token("pill-emerald-fg")} />
+            <Icon name="image" size={22} color={token("pill-emerald-fg")} />
             <Text class="text-xs font-semibold text-foreground">Import Images</Text>
           </GlassPanel>
           <GlassPanel
@@ -120,9 +120,9 @@ export function FilesPage() {
             testID="files-create-folder"
             elevation="regular"
             onPress={() => openModal({ type: "create-folder" })}
-            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-2xl"
+            class="flex-1 items-center justify-center gap-2 py-3.5 px-2 rounded-[16px]"
           >
-            <Icon name="folder-plus" size={23} color={token("pill-cyan-fg")} />
+            <Icon name="folder-plus" size={22} color={token("pill-cyan-fg")} />
             <Text class="text-xs font-semibold text-foreground">Create Folder</Text>
           </GlassPanel>
         </View>
@@ -133,7 +133,7 @@ export function FilesPage() {
             <View class="flex-row items-center justify-between">
               <GlassPanel
                 role="button"
-                elevation="regular"
+                elevation="control"
                 onPress={() => setActiveFolderId(null)}
                 class="flex-row items-center gap-1.5 py-1.5 px-3.5 rounded-full"
               >
@@ -146,7 +146,7 @@ export function FilesPage() {
                 {() => (
                   <GlassPanel
                     role="button"
-                    elevation="subtle"
+                    elevation="control"
                     onPress={() => currentFolder() && deleteFolder(currentFolder()!.id)}
                     class="px-3 py-1.5 rounded-full"
                   >
@@ -158,11 +158,11 @@ export function FilesPage() {
           )}
         </If>
 
-        {/* Filter / Sort / Grid / Multi-select Glass Pill Bar */}
+        {/* Filter / Sort / Grid / Multi-select Control Bar */}
         <View class="flex-row items-center justify-between pt-1">
           <GlassPanel
             role="button"
-            elevation="regular"
+            elevation="control"
             onPress={cycleFilter}
             class="py-1.5 px-3.5 rounded-full"
           >
@@ -172,18 +172,18 @@ export function FilesPage() {
           <View class="flex-row items-center gap-2">
             <GlassPanel
               role="button"
-              elevation="subtle"
+              elevation="control"
               onPress={cycleSort}
               class="px-3 py-1.5 rounded-full"
             >
-              <Text class="text-xs font-semibold text-foreground/80">
+              <Text class="text-xs font-semibold text-foreground">
                 Sort: {sortMode() === "date" ? "Date" : sortMode() === "name" ? "Name" : "Size"}
               </Text>
             </GlassPanel>
 
             <GlassPanel
               role="button"
-              elevation="subtle"
+              elevation="control"
               accessibilityLabel="Toggle grid view"
               onPress={() => viewMode.set(viewMode() === "list" ? "grid" : "list")}
               class="w-9 h-9 rounded-full items-center justify-center"
@@ -193,7 +193,7 @@ export function FilesPage() {
 
             <GlassPanel
               role="button"
-              elevation={selectMode() ? "strong" : "subtle"}
+              elevation={selectMode() ? "strong" : "control"}
               accessibilityLabel="Toggle multi-select"
               onPress={() => {
                 const next = !selectMode();

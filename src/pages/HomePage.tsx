@@ -11,7 +11,6 @@ import {
   setActiveTab,
   setSearchQuery,
   settings,
-  startScanFromSample,
   updateSettings,
 } from "../store";
 import { Icon } from "../ui/Icons";
@@ -84,8 +83,8 @@ export function HomePage() {
           </GlassPanel>
         </View>
 
-        {/* Sculpted Liquid Glass Quick-Action Bento */}
-        <GlassPanel elevation="regular" class="p-3 rounded-[26px]">
+        {/* Quick-Action Bento Card */}
+        <GlassPanel elevation="regular" class="p-3 rounded-[20px]">
           <View class="flex-row flex-wrap">
             <ToolTile
               testID="home-smart-scan"
@@ -157,26 +156,29 @@ export function HomePage() {
           <If
             when={recents().length > 0}
             else={
-              <GlassPanel elevation="regular" class="items-center justify-center py-14 px-6 rounded-[26px]">
-                <View class="w-20 h-24 rounded-2xl border border-dashed border-primary/40 bg-glass-subtle items-center justify-center mb-4">
-                  <Icon name="files" size={32} color={token("primary")} />
+              <GlassPanel elevation="regular" class="items-center justify-center py-14 px-6 rounded-[20px]">
+                <View
+                  class="w-18 h-22 rounded-[14px] border border-dashed border-border items-center justify-center mb-4"
+                  style={{ backgroundColor: token("muted") }}
+                >
+                  <Icon name="files" size={30} color={token("muted-foreground")} />
                 </View>
                 <Text class="text-sm font-semibold text-muted-foreground mb-4">
-                  {searchQuery() ? "No matching documents found" : "No Recent File"}
+                  {searchQuery() ? "No matching documents found" : "No scanned documents yet"}
                 </Text>
                 <View class="flex-row items-center gap-3 flex-wrap justify-center">
                   <AppButton
                     testID="empty-scan-btn"
-                    label="Scan new docs"
-                    variant="outline"
+                    label="Scan Document"
+                    variant="primary"
                     icon="camera"
                     onPress={() => openCaptureFlow()}
                   />
                   <AppButton
-                    label="Try Sample Scan"
+                    label="Import Photos"
                     variant="secondary"
-                    icon="sparkles"
-                    onPress={() => startScanFromSample("invoice")}
+                    icon="image"
+                    onPress={() => launchTool("import-images")}
                   />
                 </View>
               </GlassPanel>
@@ -190,26 +192,6 @@ export function HomePage() {
               </View>
             )}
           </If>
-
-          {/* Local-First Zero-Login Glass Banner */}
-          <GlassPanel
-            elevation="subtle"
-            class="mt-5 p-4 rounded-2xl flex-row items-center justify-between gap-3"
-          >
-            <View class="flex-1 gap-0.5">
-              <Text class="text-xs font-bold text-primary">NO LOGIN · 100% LOCAL VAULT</Text>
-              <Text class="text-xs text-muted-foreground">
-                Zero accounts, zero watermarks, zero ads — offline homography dewarp, OCR & PDF 1.4 export.
-              </Text>
-            </View>
-            <AppButton
-              label="Sample Scan"
-              size="sm"
-              variant="secondary"
-              icon="sparkles"
-              onPress={() => openCaptureFlow()}
-            />
-          </GlassPanel>
         </View>
       </View>
     </Scroll>

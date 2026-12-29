@@ -26,17 +26,33 @@
         "linux",
         "windows"
       ]
+    },
+    "nsh-extra": {
+      "version": "0.11.1",
+      "features": [
+        "camera",
+        "share"
+      ],
+      "targets": [
+        "ios",
+        "android",
+        "macos",
+        "linux",
+        "windows"
+      ]
     }
   },
   "resolve": {
     "alias": {
-      "leafscan-cv": "./src/engine/cv-web-stub.ts"
+      "leafscan-cv": "./src/engine/cv-web-stub.ts",
+      "nsh-extra": "./src/engine/extra-web-stub.ts"
     }
   },
   "capabilities": {
     "host": [
       "leafscan.*"
     ],
+    "share": true,
     "fs": {
       "read": [
         "${dataDir}"
@@ -102,7 +118,7 @@
         "name": "Leafscan",
         "subtitle": "Open-source local document scanner",
         "shortDescription": "Privacy-first document scanner, perspective crop, OCR, and PDF studio.",
-        "description": "Leafscan is an open-source, zero-login document scanner built with Native Shell and Rust.\n\nScan documents with 4-point perspective dewarp, enhance pages with adaptive filters, sign documents, run on-device OCR, and export multi-page PDFs 100% locally.",
+        "description": "Leafscan is an open-source, local-first document scanner built with Native Shell and Rust.\n\nScan documents with 4-point perspective dewarp, enhance pages with adaptive filters, sign documents, run on-device OCR, and export multi-page PDFs 100% locally.",
         "keywords": "scanner,pdf,ocr,document,privacy,open-source",
         "marketingUrl": "https://github.com/onyedikachi-david/leafscan",
         "supportUrl": "https://github.com/onyedikachi-david/leafscan/issues"

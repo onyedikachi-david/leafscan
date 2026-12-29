@@ -1,4 +1,4 @@
-import { computed, setTheme, signal, Storage } from "nsh";
+import { computed, platform, setColorScheme, setTheme, signal, Storage } from "nsh";
 import themeJson from "../theme.json";
 import {
   composeIdCardSheet,
@@ -10,6 +10,7 @@ import {
   downloadPageImages,
   downloadPdfDocument,
   FULL_CROP,
+  isNativeCameraAvailable,
   openLiveCamera,
   pickFiles,
   pickImages,
@@ -157,7 +158,13 @@ const _scanEditor = signal<ScanEditorSession | null>(null);
 
 export type ActiveModal =
   | null
-  | { type: "capture-sheet"; targetDocId?: string; presetMode?: ScanDocument["docType"]; addTimestamp?: boolean }
+  | {
+      type: "capture-sheet";
+      targetDocId?: string;
+      presetMode?: ScanDocument["docType"];
+      addTimestamp?: boolean;
+      forcedFilter?: FilterPreset;
+    }
   | { type: "create-folder" }
   | { type: "signature"; docId?: string; pageId?: string }
   | { type: "watermark"; docId: string; pageId?: string }
@@ -252,6 +259,7 @@ async function persistAll() {
 }
 
 export function applyThemeMode(mode: "light" | "dark") {
+  setColorScheme(mode);
   const vars = mode === "dark" ? themeJson.cssVars.dark : themeJson.cssVars.light;
   setTheme({
     cssVars: {
@@ -266,6 +274,8 @@ let initialized = false;
 export async function initStore() {
   if (initialized) return;
   initialized = true;
+
+  applyThemeMode(_settings().themeMode);
 
   try {
     const onboarded = await Storage.getItem(STORAGE_KEY_ONBOARDED);
@@ -293,15 +303,11 @@ export async function initStore() {
       const parsed = JSON.parse(savedDocs) as ScanDocument[];
       if (Array.isArray(parsed)) {
         _documents.set(parsed);
-        return;
       }
     }
   } catch {
-    // Proceed to seed fresh workspace
+    // Keep clean local vault in memory
   }
-
-  // Seed two realistic sample scanned documents on first visit so every feature works immediately
-  await seedDemoDocuments();
 }
 
 export async function seedDemoDocuments() {
@@ -451,16 +457,30 @@ export async function updateSettings(patch: Partial<AppSettings>) {
 }
 
 // --- Capture & Scan Editor Flows ---
-export function openCaptureFlow(opts?: {
+export async function openCaptureFlow(opts?: {
   targetDocId?: string;
   presetMode?: ScanDocument["docType"];
   addTimestamp?: boolean;
+  forcedFilter?: FilterPreset;
 }) {
+  const addTimestamp = opts?.addTimestamp ?? _settings().addTimestampByDefault;
+
+  // On Android & iOS phones with a native camera, launch the OS camera directly on tap
+  if ((platform.os === "android" || platform.os === "ios") && (await isNativeCameraAvailable())) {
+    await startCameraCapture({
+      targetDocId: opts?.targetDocId,
+      addTimestamp,
+      forcedFilter: opts?.forcedFilter,
+    });
+    return;
+  }
+
   _activeModal.set({
     type: "capture-sheet",
     targetDocId: opts?.targetDocId,
     presetMode: opts?.presetMode ?? "document",
-    addTimestamp: opts?.addTimestamp ?? _settings().addTimestampByDefault,
+    addTimestamp,
+    forcedFilter: opts?.forcedFilter,
   });
 }
 
@@ -507,16 +527,24 @@ export async function startScanFromSample(
   }
 }
 
-export async function startCameraCapture(opts?: { targetDocId?: string; addTimestamp?: boolean }) {
+export async function startCameraCapture(opts?: {
+  targetDocId?: string;
+  addTimestamp?: boolean;
+  forcedFilter?: FilterPreset;
+}) {
   _activeModal.set(null);
   const res = await openLiveCamera();
   if (!res.available) {
-    showToast("No webcam found — opening sample capture studio instead", "info");
-    await startScanFromSample("invoice", opts);
+    showToast(res.reason || "Camera unavailable — choose a photo from gallery instead", "info");
+    await importImagesFromDevice(opts?.targetDocId);
     return;
   }
   if (res.cancelled || !res.dataUrl) return;
-  await openEditorForRawImage(res.dataUrl, `Scan ${new Date().toISOString().slice(5, 16).replace("T", " ")}`, opts);
+  await openEditorForRawImage(
+    res.dataUrl,
+    `Scan ${new Date().toISOString().slice(5, 16).replace("T", " ")}`,
+    opts,
+  );
 }
 
 export async function openEditorForRawImage(
@@ -1304,23 +1332,23 @@ export async function launchTool(tool: ToolId, docId?: string) {
 
   switch (tool) {
     case "smart-scan":
-      openCaptureFlow({ presetMode: "document" });
+      await openCaptureFlow({ presetMode: "document" });
       return;
     case "batch-scan":
-      openCaptureFlow({ presetMode: "document" });
+      await openCaptureFlow({ presetMode: "document" });
       return;
     case "timestamp":
-      openCaptureFlow({ presetMode: "document", addTimestamp: true });
+      await openCaptureFlow({ presetMode: "document", addTimestamp: true });
       return;
     case "whiteboard":
-      await startScanFromSample("whiteboard", { forcedFilter: "whiteboard" });
+      await openCaptureFlow({ presetMode: "whiteboard", forcedFilter: "whiteboard" });
       return;
     case "formula":
-      await startScanFromSample("formula", { forcedFilter: "bw" });
+      await openCaptureFlow({ presetMode: "document", forcedFilter: "bw" });
       return;
     case "book":
     case "slides":
-      await startScanFromSample("notes", { forcedFilter: "magic" });
+      await openCaptureFlow({ presetMode: "document", forcedFilter: "magic" });
       return;
     case "id-cards":
     case "id-photo":

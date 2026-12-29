@@ -70,7 +70,7 @@ function LeafscanApp() {
     >
       <Head
         title="Leafscan — Open-Source Document Scanner"
-        description="Local-first, no-login open-source document scanner built with Native Shell (nsh) and Rust."
+        description="Local-first open-source document scanner built with Native Shell (nsh) and Rust."
       />
 
       {/* Responsive Shell: Floating Liquid Glass Sidebar Rail (Desktop) OR Floating Glass Bottom Dock (Mobile) */}
@@ -79,7 +79,7 @@ function LeafscanApp() {
           {() => (
             <View class="p-3.5" style={{ width: 248 }}>
               <GlassPanel
-                elevation="regular"
+                elevation="floating"
                 class="flex-1 rounded-[22px] px-3.5 py-5 justify-between"
               >
                 <View class="gap-5">
@@ -92,7 +92,7 @@ function LeafscanApp() {
                     </View>
                     <View>
                       <Text class="text-base font-bold text-foreground">Leafscan</Text>
-                      <Text class="text-[11px] text-muted-foreground">Open-Source Scanner</Text>
+                      <Text class="text-[11px] text-muted-foreground">Document Scanner</Text>
                     </View>
                   </View>
 
@@ -141,10 +141,10 @@ function LeafscanApp() {
                   </View>
                 </View>
 
-                <GlassPanel elevation="subtle" class="p-3.5 rounded-2xl gap-1">
-                  <Text class="text-xs font-semibold text-foreground">Local Vault · No Login</Text>
+                <GlassPanel elevation="subtle" class="p-3.5 rounded-[14px] gap-1">
+                  <Text class="text-xs font-semibold text-foreground">On-Device Vault</Text>
                   <Text class="text-[11px] text-muted-foreground">
-                    {documents().length} document(s) stored privately on this device.
+                    {documents().length} {documents().length === 1 ? "document" : "documents"} stored locally.
                   </Text>
                 </GlassPanel>
               </GlassPanel>
@@ -174,17 +174,17 @@ function LeafscanApp() {
                 style={{
                   ...solidPrimaryButtonStyle(),
                   right: 18,
-                  bottom: 90,
+                  bottom: 92,
                 }}
               >
-                <Icon name="camera" size={25} color={token("primary-foreground")} />
+                <Icon name="camera" size={24} color={token("primary-foreground")} />
               </View>
             )}
           </If>
         </View>
       </View>
 
-      {/* Mobile Floating Solid Glass Pill Bottom Dock */}
+      {/* Mobile Floating Liquid Glass Pill Bottom Dock */}
       <If when={!isWide()}>
         {() => (
           <View
@@ -193,7 +193,7 @@ function LeafscanApp() {
           >
             <GlassPanel
               elevation="floating"
-              class="flex-row items-center rounded-full py-2 px-2.5 gap-1"
+              class="flex-row items-center rounded-[28px] p-1.5 gap-1"
             >
               {NAV_ITEMS.map((item) => (
                 <View
@@ -201,17 +201,17 @@ function LeafscanApp() {
                   testID={`nav-${item.id}`}
                   onPress={() => setActiveTab(item.id)}
                   activeStyle={{ opacity: 0.82, transform: [{ scale: 0.96 }] }}
-                  class="flex-1 items-center justify-center gap-0.5 py-1.5 rounded-full"
+                  class="flex-1 items-center justify-center gap-0.5 py-2 rounded-[22px]"
                   style={activeTab() === item.id ? glassStateStyle() : undefined}
                 >
                   <Icon
                     name={item.icon}
-                    size={20}
+                    size={19}
                     color={activeTab() === item.id ? token("foreground") : token("muted-foreground")}
                   />
                   <Text
-                    class={`text-[11px] font-bold ${
-                      activeTab() === item.id ? "text-foreground" : "text-muted-foreground"
+                    class={`text-[11px] ${
+                      activeTab() === item.id ? "font-bold text-foreground" : "font-medium text-muted-foreground"
                     }`}
                   >
                     {item.label}

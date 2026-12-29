@@ -1,4 +1,6 @@
-import { host, platform } from "nsh";
+import fs from "fs/promises";
+import { host, Picker, platform } from "nsh";
+import { Camera, Share } from "nsh-extra";
 import { LeafscanCv } from "leafscan-cv";
 import type {
   CompressionTier,
@@ -55,6 +57,57 @@ async function callHost<T>(name: string, args?: Record<string, unknown>): Promis
   }
 }
 
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+async function fileToDataUrl(file: File, fallbackMime = "image/jpeg"): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const mime = file.type || fallbackMime;
+  return `data:${mime};base64,${bytesToBase64(bytes)}`;
+}
+
+async function saveOrShareExport(
+  filename: string,
+  data: Uint8Array | string,
+  mimeType: string,
+): Promise<{ savedPath?: string; shared?: boolean }> {
+  if (platform.os === "web") {
+    const isBinary = data instanceof Uint8Array;
+    await callHost("leafscan.downloadFile", {
+      filename,
+      mimeType,
+      content: isBinary ? bytesToBase64(data) : data,
+      isBase64: isBinary,
+    });
+    return { shared: true };
+  }
+
+  const exportDir = "${dataDir}/exports";
+  const filePath = `${exportDir}/${filename}`;
+  await fs.mkdir(exportDir, { recursive: true });
+  await fs.writeFile(filePath, data);
+
+  try {
+    if (await Share.available()) {
+      const res = await Share.show({
+        title: filename,
+        files: [filePath],
+      });
+      return { savedPath: filePath, shared: res.action === "shared" };
+    }
+  } catch {
+    // Saved cleanly to local app storage even if share sheet is dismissed/unavailable
+  }
+  return { savedPath: filePath, shared: false };
+}
+
 export interface PickedImage {
   name: string;
   type: string;
@@ -65,11 +118,76 @@ export interface PickedImage {
 }
 
 export async function pickImages(multiple = true): Promise<PickedImage[]> {
+  if (platform.os !== "web") {
+    try {
+      const picked = await Picker.pickImages({
+        multiple,
+        limit: multiple ? 20 : 1,
+        maxDimension: 2048,
+        quality: 0.9,
+        format: "compatible",
+      });
+      const out: PickedImage[] = [];
+      for (const item of picked) {
+        const dataUrl = await fileToDataUrl(item.file, "image/jpeg");
+        out.push({
+          name: item.file.name || "Photo.jpg",
+          type: item.file.type || "image/jpeg",
+          size: item.file.size,
+          dataUrl,
+          width: item.size.width || 1200,
+          height: item.size.height || 1600,
+        });
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+
   const res = await callHost<PickedImage[]>("leafscan.pickImages", { multiple });
   return res ?? [];
 }
 
 export async function pickFiles(multiple = true): Promise<PickedImage[]> {
+  if (platform.os !== "web") {
+    try {
+      const picked = await Picker.pickFiles({
+        multiple,
+        limit: multiple ? 20 : 1,
+        filters: [
+          {
+            name: "Images & Backups",
+            extensions: ["png", "jpg", "jpeg", "webp", "json"],
+          },
+        ],
+      });
+      const out: PickedImage[] = [];
+      for (const entry of picked) {
+        if (!entry.file || entry.status !== "read") continue;
+        const mime =
+          entry.type ||
+          (entry.name.toLowerCase().endsWith(".json")
+            ? "application/json"
+            : entry.name.toLowerCase().endsWith(".png")
+              ? "image/png"
+              : "image/jpeg");
+        const dataUrl = await fileToDataUrl(entry.file, mime);
+        out.push({
+          name: entry.name || entry.file.name || "File",
+          type: mime,
+          size: entry.size || entry.file.size,
+          dataUrl,
+          width: 1200,
+          height: 1600,
+        });
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+
   const res = await callHost<PickedImage[]>("leafscan.pickFiles", { multiple });
   return res ?? [];
 }
@@ -84,10 +202,52 @@ export interface CameraResult {
   byteSize?: number;
 }
 
+export async function isNativeCameraAvailable(): Promise<boolean> {
+  if (platform.os === "web") return false;
+  try {
+    return await Camera.available();
+  } catch {
+    return false;
+  }
+}
+
 export async function openLiveCamera(): Promise<CameraResult> {
+  if (platform.os !== "web") {
+    try {
+      const avail = await Camera.available();
+      if (!avail) {
+        return { available: false, reason: "No camera available on this device" };
+      }
+      const photo = await Camera.takePhoto({ maxDimension: 2048, quality: 0.92 });
+      if (!photo) {
+        return { available: true, cancelled: true };
+      }
+      const dataUrl = await fileToDataUrl(photo.file, "image/jpeg");
+      return {
+        available: true,
+        dataUrl,
+        width: photo.size.width || 1200,
+        height: photo.size.height || 1600,
+        byteSize: photo.file.size,
+      };
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === "EACCES") {
+        return {
+          available: false,
+          reason: "Camera permission denied — enable Camera access in device settings",
+        };
+      }
+      return {
+        available: false,
+        reason: err instanceof Error ? err.message : "Could not open device camera",
+      };
+    }
+  }
+
   const res = await callHost<CameraResult>("leafscan.openCamera");
   if (!res) {
-    return { available: false, reason: "Native camera requires mobile/web host" };
+    return { available: false, reason: "Camera unavailable in this browser" };
   }
   return res;
 }
@@ -217,7 +377,6 @@ export async function downloadPdfDocument(
     : doc.pages;
   const quality = compressionToQuality(compression);
 
-  // Re-encode pages at selected compression tier when host is active
   const prepared: ScanPage[] = [];
   for (const p of selected) {
     const out = await processPageImage({
@@ -245,12 +404,7 @@ export async function downloadPdfDocument(
 
   const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "leafscan-doc";
   const filename = `${slug}.pdf`;
-  await callHost("leafscan.downloadFile", {
-    filename,
-    mimeType: "application/pdf",
-    content: bytesToBase64(pdfBytes),
-    isBase64: true,
-  });
+  await saveOrShareExport(filename, pdfBytes, "application/pdf");
   return { filename, byteSize: pdfBytes.length };
 }
 
@@ -270,34 +424,55 @@ export async function downloadLongImage(doc: ScanDocument): Promise<{ filename: 
   const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "leafscan-long";
   const filename = `${slug}-long.png`;
   if (res && res.dataUrl.includes(",")) {
-    await callHost("leafscan.downloadFile", {
-      filename,
-      mimeType: "image/png",
-      content: res.dataUrl.split(",")[1],
-      isBase64: true,
-    });
-    return { filename, byteSize: res.byteSize };
+    const bytes = base64ToBytes(res.dataUrl.split(",")[1]);
+    await saveOrShareExport(filename, bytes, "image/png");
+    return { filename, byteSize: bytes.length };
   }
-  return { filename, byteSize: 32000 };
+  return { filename, byteSize: 0 };
 }
 
 export async function downloadPageImages(doc: ScanDocument): Promise<number> {
   const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "leafscan-page";
+  const exportedPaths: string[] = [];
+
+  if (platform.os !== "web") {
+    await fs.mkdir("${dataDir}/exports", { recursive: true });
+  }
+
   let count = 0;
   for (let i = 0; i < doc.pages.length; i++) {
     const url = doc.pages[i].processedUrl;
     if (url.startsWith("data:image/") && url.includes(";base64,")) {
       const mime = url.slice(5, url.indexOf(";"));
       const ext = mime.includes("png") ? "png" : "jpg";
-      await callHost("leafscan.downloadFile", {
-        filename: `${slug}-p${i + 1}.${ext}`,
-        mimeType: mime,
-        content: url.split(",")[1],
-        isBase64: true,
-      });
+      const filename = `${slug}-p${i + 1}.${ext}`;
+      const b64 = url.split(",")[1];
+      if (platform.os === "web") {
+        await callHost("leafscan.downloadFile", {
+          filename,
+          mimeType: mime,
+          content: b64,
+          isBase64: true,
+        });
+      } else {
+        const filePath = `\${dataDir}/exports/${filename}`;
+        await fs.writeFile(filePath, base64ToBytes(b64));
+        exportedPaths.push(filePath);
+      }
+      count++;
     }
-    count++;
   }
+
+  if (platform.os !== "web" && exportedPaths.length > 0) {
+    try {
+      if (await Share.available()) {
+        await Share.show({ title: `${doc.title} (${count} images)`, files: exportedPaths });
+      }
+    } catch {
+      // Saved locally even if share sheet dismissed
+    }
+  }
+
   return count;
 }
 
@@ -308,47 +483,31 @@ export async function downloadConvertedFile(
   const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "leafscan-doc";
   if (format === "word") {
     const html = exportDocumentWordHtml(doc);
-    await callHost("leafscan.downloadFile", {
-      filename: `${slug}.doc`,
-      mimeType: "application/msword",
-      content: html,
-      isBase64: false,
-    });
+    await saveOrShareExport(`${slug}.doc`, html, "application/msword");
     return { filename: `${slug}.doc`, byteSize: html.length };
   }
   if (format === "excel") {
     const csv = exportDocumentCsv(doc);
-    await callHost("leafscan.downloadFile", {
-      filename: `${slug}.csv`,
-      mimeType: "text/csv;charset=utf-8",
-      content: csv,
-      isBase64: false,
-    });
+    await saveOrShareExport(`${slug}.csv`, csv, "text/csv;charset=utf-8");
     return { filename: `${slug}.csv`, byteSize: csv.length };
   }
   const txt = exportDocumentText(doc);
-  await callHost("leafscan.downloadFile", {
-    filename: `${slug}.txt`,
-    mimeType: "text/plain;charset=utf-8",
-    content: txt,
-    isBase64: false,
-  });
+  await saveOrShareExport(`${slug}.txt`, txt, "text/plain;charset=utf-8");
   return { filename: `${slug}.txt`, byteSize: txt.length };
 }
 
 export async function downloadJsonBackup(payload: unknown): Promise<{ filename: string; byteSize: number }> {
   const text = JSON.stringify(payload, null, 2);
   const filename = `leafscan-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  await callHost("leafscan.downloadFile", {
-    filename,
-    mimeType: "application/json",
-    content: text,
-    isBase64: false,
-  });
+  await saveOrShareExport(filename, text, "application/json");
   return { filename, byteSize: text.length };
 }
 
 export async function printDocument(doc: ScanDocument): Promise<void> {
+  if (platform.os !== "web") {
+    await downloadPdfDocument(doc, "a4", "high");
+    return;
+  }
   await callHost("leafscan.printPages", {
     title: doc.title,
     urls: doc.pages.map((p) => p.processedUrl),
@@ -361,9 +520,9 @@ export async function scanBarcodeFromImage(dataUrl?: string): Promise<{ detected
   });
   return (
     res ?? {
-      detected: true,
-      format: "qr_code",
-      value: "https://leafscan.org/verify/LS-2026-OPEN-SOURCE",
+      detected: false,
+      format: "none",
+      value: "Barcode decoding requires a browser BarcodeDetector or image upload.",
     }
   );
 }
@@ -403,6 +562,6 @@ export async function runOnDeviceOcr(dataUrl: string, lang = "eng"): Promise<Ocr
     engine: "offline-fallback",
     text: "",
     confidence: 0,
-    error: "On-device OCR runs locally when online once to cache language data or on native OS OCR.",
+    error: "On-device OCR runs locally via Tesseract (install tesseract on desktop or run on Web).",
   };
 }

@@ -3,13 +3,13 @@ import { FULL_CROP } from "./src/engine/bridge";
 import { buildPdfBytes } from "./src/engine/pdf";
 import type { ScanPage } from "./src/types";
 
-test("walks through no-login Liquid Glass onboarding and navigates all 4 tabs", async () => {
+test("walks through onboarding and navigates all 4 tabs cleanly", async () => {
   const app = await open("./App.tsx");
   expect(app.texts()).toContain("Paper, distilled.");
-  expect(app.texts()).toContain("No Login Ever");
+  expect(app.texts()).toContain("On-Device OCR");
 
   await app.press("id:onboarding-next");
-  expect(app.texts()).toContain("Pick your signature scan look");
+  expect(app.texts()).toContain("Pick your default scan look");
   await app.press("id:onboard-filter-bw");
 
   await app.press("id:onboarding-next");
@@ -20,7 +20,7 @@ test("walks through no-login Liquid Glass onboarding and navigates all 4 tabs", 
   expect(app.texts()).toContain("Recents");
 
   await app.press("id:nav-files");
-  expect(app.texts()).toContain("Local Vault");
+  expect(app.texts()).toContain("Vault");
   expect(app.texts()).toContain("Signed Documents");
 
   await app.press("id:nav-tools");
@@ -29,23 +29,18 @@ test("walks through no-login Liquid Glass onboarding and navigates all 4 tabs", 
 
   await app.press("id:nav-settings");
   expect(app.texts()).toContain("Leafscan");
-  expect(app.texts()).toContain("No Login");
+  expect(app.texts()).toContain("Appearance");
 });
 
-test("captures a sample scan, switches filters, and saves to vault", async () => {
+test("opens real native capture actions from Smart Scan", async () => {
   const app = await open("./App.tsx");
   await app.press("id:onboarding-skip");
 
   await app.press("id:home-smart-scan");
-  expect(app.texts()).toContain("New Document Scan");
-
-  await app.press("id:sample-scan-whiteboard");
-  expect(app.texts()).toContain("4-Point Crop");
-  expect(app.texts()).toContain("Enhance & Filter");
-
-  await app.press("id:filter-bw");
-  await app.press("id:scan-editor-save");
-  expect(app.texts()).toContain("Sprint Architecture Whiteboard");
+  expect(app.texts()).toContain("New Scan");
+  expect(app.texts()).toContain("Take Photo with Camera");
+  expect(app.texts()).toContain("Choose Photos from Gallery");
+  expect(app.texts()).toContain("Import Files from Device");
 });
 
 test("builds a valid multi-page PDF 1.4 binary", () => {

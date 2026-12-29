@@ -69,7 +69,7 @@ export function ScanEditorModal() {
       {() => (
         <View
           testID="scan-editor-modal"
-          class="absolute inset-0 bg-surface-dark"
+          class="absolute inset-0 bg-surface-dark pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
           style={{ zIndex: 45 }}
         >
           {/* Top Bar */}

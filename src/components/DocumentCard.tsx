@@ -111,12 +111,12 @@ export function DocumentCard(props: {
             {() => (
               <GlassPanel
                 role="button"
-                elevation="subtle"
+                elevation="control"
                 accessibilityLabel={`Export ${props.doc.title} as PDF`}
                 onPress={() => exportDocAsPdf(props.doc.id)}
                 class="w-10 h-10 rounded-full items-center justify-center"
               >
-                <Icon name="download" size={17} color={token("primary")} />
+                <Icon name="download" size={17} color={token("foreground")} />
               </GlassPanel>
             )}
           </If>
@@ -129,19 +129,19 @@ export function DocumentCard(props: {
           testID={`doc-card-${props.doc.id}`}
           elevation="regular"
           onPress={handlePress}
-          class="rounded-2xl overflow-hidden"
+          class="rounded-[18px] overflow-hidden"
           style={{
             width: "48%",
-            ...(props.selected ? { borderColor: token("primary"), borderWidth: 1.5 } : {}),
+            ...(props.selected ? { borderColor: token("foreground"), borderWidth: 1.5 } : {}),
           }}
         >
           <View
-            class="w-full bg-glass-subtle items-center justify-center relative"
+            class="w-full bg-muted items-center justify-center relative"
             style={{ height: 152 }}
           >
             <If
               when={!props.doc.lockedPin && Boolean(thumb())}
-              else={<Icon name="lock" size={28} color={token("primary")} />}
+              else={<Icon name="lock" size={28} color={token("foreground")} />}
             >
               {() => (
                 <Image
@@ -155,8 +155,7 @@ export function DocumentCard(props: {
               style={{
                 right: 8,
                 bottom: 8,
-                backgroundColor: "rgba(9, 20, 17, 0.72)",
-                backdropFilter: "blur(10px)",
+                backgroundColor: "rgba(14, 15, 18, 0.80)",
               }}
             >
               <Text class="text-[10px] font-semibold text-surface-dark-fg">

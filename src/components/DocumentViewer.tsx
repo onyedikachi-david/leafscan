@@ -125,7 +125,7 @@ export function DocumentViewer() {
       {() => (
         <View
           testID="document-viewer"
-          class="absolute inset-0 bg-background"
+          class="absolute inset-0 bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
           style={{ zIndex: 30 }}
         >
           {/* Floating Liquid Glass Top Header */}
