@@ -429,22 +429,32 @@ export function ScannerCameraScreen(props: ScannerScreenProps) {
           )}
         </If>
 
-        {/* Fallback info banner when live preview isn't available (Desktop / Simulator / Denied) */}
+        {/* Compact status pill when live preview isn't available (Desktop / Simulator / Denied) */}
         <If when={!supportsLive || Boolean(cameraError())}>
           {() => (
-            <View class="flex-1 items-center justify-center px-8 gap-3">
+            <View
+              style={{
+                position: "absolute",
+                top: 26,
+                left: 28,
+                right: 28,
+                alignItems: "center",
+                zIndex: 5,
+              }}
+            >
               <View
-                class="w-16 h-16 rounded-2xl items-center justify-center"
-                style={{ backgroundColor: "rgba(255,255,255,0.08)" }}
+                class="flex-row items-center gap-2 px-3.5 py-2 rounded-full"
+                style={{
+                  backgroundColor: "rgba(15,18,24,0.82)",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,0.14)",
+                }}
               >
-                <Icon name="camera" size={30} color="#18c499" />
+                <Icon name="camera" size={14} color="#18c499" />
+                <Text class="text-[11px] font-medium line-clamp-1" style={{ color: "rgba(255,255,255,0.88)" }}>
+                  {cameraError() || "Tap shutter to capture or choose from Gallery"}
+                </Text>
               </View>
-              <Text class="text-sm font-semibold text-center" style={{ color: "#ffffff" }}>
-                {cameraError() || "Ready to Capture"}
-              </Text>
-              <Text class="text-xs text-center" style={{ color: "rgba(255,255,255,0.68)" }}>
-                Tap the shutter button below to capture with your device camera, or pick photos from Gallery.
-              </Text>
             </View>
           )}
         </If>
@@ -741,7 +751,16 @@ export function ScannerCameraScreen(props: ScannerScreenProps) {
         }}
       >
         {/* Horizontal Scrollable Mode Carousel */}
-        <Scroll horizontal contentStyle={{ paddingHorizontal: 16, gap: 22 }}>
+        <Scroll
+          horizontal
+          style={{ height: 40 }}
+          contentStyle={{
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 18,
+            gap: 22,
+          }}
+        >
           {MODES.map((m) => {
             const active = () => mode() === m.id;
             return (
@@ -752,20 +771,20 @@ export function ScannerCameraScreen(props: ScannerScreenProps) {
                   mode.set(m.id);
                   qrBanner.set(null);
                 }}
-                class="items-center pb-2"
+                class="items-center justify-center py-1"
               >
                 <View
                   style={{
-                    width: 24,
+                    width: 22,
                     height: 2.5,
                     borderRadius: 99,
                     backgroundColor: active() ? "#18c499" : "transparent",
-                    marginBottom: 6,
+                    marginBottom: 5,
                   }}
                 />
                 <Text
                   class="text-xs font-semibold"
-                  style={{ color: active() ? "#18c499" : "rgba(255,255,255,0.62)" }}
+                  style={{ color: active() ? "#18c499" : "rgba(255,255,255,0.68)" }}
                 >
                   {m.label}
                 </Text>

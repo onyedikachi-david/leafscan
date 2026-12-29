@@ -283,7 +283,7 @@ export function ConvertScreen(props: { initialFormat: ConvertFormat }) {
               <GlassPanel elevation="regular" class="p-6 rounded-[18px] items-center gap-1.5">
                 <Text class="text-sm font-semibold text-foreground">No saved documents yet</Text>
                 <Text class="text-xs text-muted-foreground text-center">
-                  Tap Scan, Gallery, or Device above to capture or import a document and convert it to {meta().label}.
+                  Tap Scan, Gallery, or Device above to capture or import a document and export ({meta().label}).
                 </Text>
               </GlassPanel>
             }

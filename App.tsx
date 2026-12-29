@@ -177,7 +177,7 @@ function LeafscanApp() {
                 style={{
                   ...solidPrimaryButtonStyle(),
                   right: 18,
-                  bottom: 92,
+                  bottom: toasts().length > 0 ? 150 : 92,
                 }}
               >
                 <Icon name="camera" size={24} color={token("primary-foreground")} />
