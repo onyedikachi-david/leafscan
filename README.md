@@ -64,7 +64,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 - **CI (`.github/workflows/ci.yml`)**: Runs on every push to `main` and pull request — executes `cargo test` and `cargo clippy -- -D warnings` for `ext/leafscan-cv`, `nsh check`, and a Web bundle build.
 - **Release All Platforms (`.github/workflows/release.yml`)**: Triggered by pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`) or manually via **Actions → Release All Platforms → Run workflow**. Builds all 6 targets in parallel and publishes a GitHub Release with `SHA256SUMS.txt`:
   - **Web**: `.tar.gz` and `.zip` static bundles
-  - **Android**: universal `.apk` (`arm64-v8a` + `armeabi-v7a`), plus Play-ready `.aab` when keystore secrets are configured
+  - **Android**: `arm64-v8a` `.apk` (~12.8 MB), plus multi-ABI Play-ready `.aab` when keystore secrets are configured
   - **iOS**: iOS Simulator `.app.zip` + signed `.ipa` (or sideloadable `ios-unsigned.ipa` when Apple signing secrets are not set)
   - **macOS**: Universal (`arm64` + `x86_64`) `.dmg` and `.zip` (ad-hoc signed by default; Developer ID signed & notarized when Apple secrets are set)
   - **Linux (`x86_64`)**: `.deb`, `.rpm`, and `.tar.gz`

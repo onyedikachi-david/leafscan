@@ -498,6 +498,7 @@ jobs:
             echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_PATH}"
 
             nsh package --target android --format apk \
+              --abi arm64-v8a \
               --keystore "${KEYSTORE_PATH}" \
               --key-alias "${ANDROID_KEY_ALIAS}" \
               --app-version "${VERSION}" \
@@ -511,15 +512,16 @@ jobs:
               --build "${BUILD}" \
               --out dist/android
 
-            cp dist/android/Leafscan.apk "release/leafscan-${VERSION}-android-universal.apk"
+            cp dist/android/Leafscan.apk "release/leafscan-${VERSION}-android-arm64.apk"
             cp dist/android/Leafscan.aab "release/leafscan-${VERSION}-android.aab"
           else
-            echo "No Android keystore secrets set; building debug-signed sideloadable APK."
+            echo "No Android keystore secrets set; building debug-signed arm64-v8a sideloadable APK."
             nsh package --target android --format apk \
+              --abi arm64-v8a \
               --app-version "${VERSION}" \
               --build "${BUILD}" \
               --out dist/android
-            cp dist/android/Leafscan.apk "release/leafscan-${VERSION}-android-universal.apk"
+            cp dist/android/Leafscan.apk "release/leafscan-${VERSION}-android-arm64.apk"
           fi
           ls -lh release/
 
@@ -577,7 +579,7 @@ jobs:
             | Platform | Artifacts |
             |---|---|
             | **Web** | `leafscan-${{ needs.prepare.outputs.version }}-web.tar.gz`, `leafscan-${{ needs.prepare.outputs.version }}-web.zip` |
-            | **Android** | `leafscan-${{ needs.prepare.outputs.version }}-android-universal.apk` (+ `.aab` when keystore secrets are configured) |
+            | **Android** | `leafscan-${{ needs.prepare.outputs.version }}-android-arm64.apk` (+ multi-ABI `.aab` when keystore secrets are configured) |
             | **iOS** | `leafscan-${{ needs.prepare.outputs.version }}-ios.ipa` (or `ios-unsigned.ipa`) & `leafscan-${{ needs.prepare.outputs.version }}-ios-simulator.app.zip` |
             | **macOS (Apple Silicon & Intel)** | `leafscan-${{ needs.prepare.outputs.version }}-macos-universal.dmg`, `leafscan-${{ needs.prepare.outputs.version }}-macos-universal.zip` |
             | **Linux (x86_64)** | `leafscan-${{ needs.prepare.outputs.version }}-linux-amd64.deb`, `leafscan-${{ needs.prepare.outputs.version }}-linux-x86_64.rpm`, `leafscan-${{ needs.prepare.outputs.version }}-linux-x86_64.tar.gz` |
