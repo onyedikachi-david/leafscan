@@ -87,7 +87,7 @@ export function AppButton(props: {
   const buttonStyle = () => {
     if (variant() === "primary") {
       return {
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.42), 0 8px 22px rgba(12, 166, 120, 0.30)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 10px rgba(15, 20, 25, 0.12)",
         glassEffect: "clear interactive" as const,
       };
     }
@@ -95,7 +95,6 @@ export function AppButton(props: {
       return {
         backdropFilter: "blur(14px)",
         glassEffect: "clear interactive" as const,
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45)",
       };
     }
     return undefined;

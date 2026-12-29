@@ -45,13 +45,10 @@ export function SettingsPage() {
     <Scroll class="flex-1 bg-transparent" contentStyle={{ paddingBottom: 112 }}>
       <View class="px-4 pt-5 gap-4">
         {/* Hero Card: Zero-Login Open-Source Identity */}
-        <GlassPanel elevation="strong" class="p-5 rounded-[28px] gap-4">
+        <GlassPanel elevation="strong" class="p-5 rounded-[24px] gap-4">
           <View class="flex-row items-center gap-3.5">
-            <View
-              class="w-14 h-14 rounded-2xl bg-primary items-center justify-center"
-              style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 22px rgba(12,166,120,0.32)" }}
-            >
-              <Icon name="leaf" size={28} color={token("primary-foreground")} />
+            <View class="w-13 h-13 rounded-2xl bg-primary items-center justify-center">
+              <Icon name="leaf" size={26} color={token("primary-foreground")} />
             </View>
             <View class="flex-1 gap-1">
               <View class="flex-row items-center gap-2 flex-wrap">
@@ -60,32 +57,32 @@ export function SettingsPage() {
                 <BadgePill label="No Login" tone="cyan" />
               </View>
               <Text class="text-xs text-muted-foreground">
-                100% local-first document scanner in Liquid Glass. Zero accounts, zero ads, zero watermarks.
+                100% local-first document scanner. Zero accounts, zero ads, zero watermarks.
               </Text>
             </View>
           </View>
 
-          {/* 3-stat glass strip */}
+          {/* 3-stat strip */}
           <View class="flex-row gap-2.5">
-            <GlassPanel elevation="subtle" class="flex-1 p-3 rounded-2xl items-center">
+            <View class="flex-1 p-3 rounded-2xl bg-muted/60 border border-border items-center">
               <Text class="text-lg font-bold text-foreground">{documents().length}</Text>
               <Text class="text-[11px] text-muted-foreground">Documents</Text>
-            </GlassPanel>
-            <GlassPanel elevation="subtle" class="flex-1 p-3 rounded-2xl items-center">
+            </View>
+            <View class="flex-1 p-3 rounded-2xl bg-muted/60 border border-border items-center">
               <Text class="text-lg font-bold text-foreground">{totalPageCount()}</Text>
               <Text class="text-[11px] text-muted-foreground">Scanned Pages</Text>
-            </GlassPanel>
-            <GlassPanel elevation="subtle" class="flex-1 p-3 rounded-2xl items-center">
+            </View>
+            <View class="flex-1 p-3 rounded-2xl bg-muted/60 border border-border items-center">
               <Text class="text-lg font-bold text-primary">{formatBytes(totalStorageBytes())}</Text>
               <Text class="text-[11px] text-muted-foreground">Local Vault</Text>
-            </GlassPanel>
+            </View>
           </View>
         </GlassPanel>
 
-        {/* Liquid Glass Atmosphere */}
-        <GlassPanel elevation="regular" class="p-4 rounded-[24px] gap-3">
+        {/* Appearance */}
+        <GlassPanel elevation="regular" class="p-4 rounded-[22px] gap-3">
           <View class="flex-row items-center justify-between">
-            <Text class="text-sm font-bold text-foreground">Liquid Glass Atmosphere</Text>
+            <Text class="text-sm font-bold text-foreground">Appearance</Text>
             <AppButton
               testID="replay-onboarding-btn"
               label="Replay Intro"
@@ -101,30 +98,30 @@ export function SettingsPage() {
               testID="theme-light-btn"
               elevation={settings().themeMode === "light" ? "strong" : "subtle"}
               onPress={() => updateSettings({ themeMode: "light" })}
-              class="flex-1 flex-row items-center justify-center gap-2 py-3 rounded-2xl"
+              class="flex-1 flex-row items-center justify-center gap-2 py-2.5 rounded-xl"
               style={
                 settings().themeMode === "light"
                   ? { borderColor: token("primary"), borderWidth: 1.5 }
                   : undefined
               }
             >
-              <Icon name="sun" size={17} color={token("primary")} />
-              <Text class="text-xs font-bold text-foreground">Daylight Pearl</Text>
+              <Icon name="sun" size={16} color={token("foreground")} />
+              <Text class="text-xs font-bold text-foreground">Light</Text>
             </GlassPanel>
             <GlassPanel
               role="button"
               testID="theme-dark-btn"
               elevation={settings().themeMode === "dark" ? "strong" : "subtle"}
               onPress={() => updateSettings({ themeMode: "dark" })}
-              class="flex-1 flex-row items-center justify-center gap-2 py-3 rounded-2xl"
+              class="flex-1 flex-row items-center justify-center gap-2 py-2.5 rounded-xl"
               style={
                 settings().themeMode === "dark"
                   ? { borderColor: token("primary"), borderWidth: 1.5 }
                   : undefined
               }
             >
-              <Icon name="moon" size={17} color={token("primary")} />
-              <Text class="text-xs font-bold text-foreground">Obsidian Jade</Text>
+              <Icon name="moon" size={16} color={token("foreground")} />
+              <Text class="text-xs font-bold text-foreground">Dark</Text>
             </GlassPanel>
           </View>
         </GlassPanel>

@@ -6,8 +6,8 @@ Zero ads, zero forced watermarks, zero paywalls — 100% local document scanning
 
 ## Highlights
 
-- **Sculpted Liquid Glass UI + WGSL Aurora Shader**: Built with NSH's native `glassEffect`, optical `backdropFilter`, specular rims, and a GPU WGSL botanical aurora backdrop supporting **Daylight Pearl** (light) and **Obsidian Jade** (dark) modes.
-- **No Login · Creative Interactive Onboarding**: Zero accounts, zero sign-in walls, zero tracking. First launch opens a 3-step interactive Liquid Glass onboarding flow (animated optical scan prism, live filter taste picker, live Daylight/Obsidian glass switcher).
+- **Clean Neutral Liquid Glass UI**: Built with NSH's native `glassEffect`, optical `backdropFilter`, and crisp hairline specular rims over a quiet neutral studio canvas (Light & Dark modes) — zero noisy gradients.
+- **No Login · Creative Interactive Onboarding**: Zero accounts, zero sign-in walls, zero tracking. First launch opens a 3-step interactive onboarding flow (drafting-grid optical scanner preview, live filter preset picker, Light/Dark & page-size selector).
 - **Zero-Bloat Hybrid On-Device OCR**: Adds **0 KB** to initial app size — lazy-loads `tesseract.js` WASM + language data on first OCR tap (cached locally) on Web, and invokes OS-native OCR (`LeafscanCv.recognizeText`) on native targets.
 - **4-Tab Mobile & Desktop Workspace**: `Home`, `Files` (folders, filters, grid/list view, multi-select batch Merge/Delete), `Tools` (Scan, Import, Convert, Edit, Utilities), and `Me` (atmosphere switcher, Replay Intro, scan defaults, signature manager, local JSON backup).
 - **Native Rust Computer Vision (`ext/leafscan-cv/`)**: Pure-Rust `nshm` crate linked natively on iOS, Android, macOS, Linux, and Windows (`nsh-core` + `image`), running off the UI thread via `blocking(...)`:

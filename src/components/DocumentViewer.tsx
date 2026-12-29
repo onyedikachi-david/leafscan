@@ -21,7 +21,6 @@ import {
   renameDocument,
 } from "../store";
 import { Icon, type IconName } from "../ui/Icons";
-import { LiquidBackdrop } from "../ui/LiquidBackdrop";
 import { GlassPanel } from "../ui/LiquidGlass";
 import { AppButton, BadgePill } from "../ui/Primitives";
 
@@ -129,8 +128,6 @@ export function DocumentViewer() {
           class="absolute inset-0 bg-background"
           style={{ zIndex: 30 }}
         >
-          <LiquidBackdrop />
-
           {/* Floating Liquid Glass Top Header */}
           <View class="px-4 pt-3 pb-1">
             <GlassPanel

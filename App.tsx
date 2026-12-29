@@ -24,7 +24,6 @@ import {
 } from "./src/store";
 import type { TabId } from "./src/types";
 import { Icon, type IconName } from "./src/ui/Icons";
-import { LiquidBackdrop } from "./src/ui/LiquidBackdrop";
 import { GlassPanel } from "./src/ui/LiquidGlass";
 
 const NAV_ITEMS: { id: TabId; label: string; icon: IconName }[] = [
@@ -64,35 +63,27 @@ function LeafscanApp() {
       class="flex-1 bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] relative"
     >
       <Head
-        title="Leafscan — Liquid Glass Open-Source Document Scanner"
+        title="Leafscan — Open-Source Document Scanner"
         description="Local-first, no-login open-source document scanner built with Native Shell (nsh) and Rust."
       />
-
-      {/* Living Botanical Liquid Aurora GPU Shader Backdrop */}
-      <LiquidBackdrop />
 
       {/* Responsive Shell: Floating Liquid Glass Sidebar Rail (Desktop) OR Floating Glass Bottom Dock (Mobile) */}
       <View class={isWide() ? "flex-1 flex-row" : "flex-1"}>
         <If when={isWide()}>
           {() => (
-            <View class="p-3.5" style={{ width: 256 }}>
+            <View class="p-3.5" style={{ width: 248 }}>
               <GlassPanel
                 elevation="floating"
-                class="flex-1 rounded-[28px] px-3.5 py-5 justify-between"
+                class="flex-1 rounded-[24px] px-3.5 py-5 justify-between"
               >
                 <View class="gap-5">
                   <View class="flex-row items-center gap-2.5 px-2">
-                    <View
-                      class="w-10 h-10 rounded-2xl bg-primary items-center justify-center"
-                      style={{
-                        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 6px 18px rgba(12,166,120,0.32)",
-                      }}
-                    >
-                      <Icon name="leaf" size={21} color={token("primary-foreground")} />
+                    <View class="w-9 h-9 rounded-xl bg-primary items-center justify-center">
+                      <Icon name="leaf" size={20} color={token("primary-foreground")} />
                     </View>
                     <View>
                       <Text class="text-base font-bold text-foreground">Leafscan</Text>
-                      <Text class="text-[11px] text-muted-foreground">Liquid Glass · OSS</Text>
+                      <Text class="text-[11px] text-muted-foreground">Open-Source Scanner</Text>
                     </View>
                   </View>
 
@@ -100,49 +91,44 @@ function LeafscanApp() {
                     role="button"
                     testID="sidebar-scan-btn"
                     onPress={() => openCaptureFlow()}
-                    activeStyle={{ opacity: 0.88, transform: [{ scale: 0.97 }] }}
-                    class="flex-row items-center justify-center gap-2 py-3 px-4 rounded-full bg-primary"
+                    activeStyle={{ opacity: 0.88, transform: [{ scale: 0.98 }] }}
+                    class="flex-row items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-primary"
                     style={{
-                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 10px 24px rgba(12,166,120,0.34)",
+                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 12px rgba(15,20,25,0.12)",
                       glassEffect: "clear interactive",
                     }}
                   >
-                    <Icon name="camera" size={18} color={token("primary-foreground")} />
-                    <Text class="text-sm font-bold text-primary-foreground">New Scan</Text>
+                    <Icon name="camera" size={17} color={token("primary-foreground")} />
+                    <Text class="text-sm font-semibold text-primary-foreground">New Scan</Text>
                   </View>
 
-                  <View class="gap-1.5">
+                  <View class="gap-1">
                     {NAV_ITEMS.map((item) => (
                       <View
                         role="button"
                         testID={`nav-${item.id}`}
                         onPress={() => setActiveTab(item.id)}
-                        activeStyle={{ opacity: 0.82 }}
-                        class={`flex-row items-center gap-3 px-3.5 py-2.5 rounded-2xl ${
+                        activeStyle={{ opacity: 0.8 }}
+                        class={`flex-row items-center gap-3 px-3.5 py-2.5 rounded-xl ${
                           activeTab() === item.id
                             ? "bg-sidebar-accent border border-glass-border"
                             : "bg-transparent"
                         }`}
-                        style={
-                          activeTab() === item.id
-                            ? { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5)" }
-                            : undefined
-                        }
                       >
                         <Icon
                           name={item.icon}
-                          size={19}
+                          size={18}
                           color={
                             activeTab() === item.id
-                              ? token("sidebar-accent-foreground")
+                              ? token("primary")
                               : token("muted-foreground")
                           }
                         />
                         <Text
                           class={`text-sm font-semibold ${
                             activeTab() === item.id
-                              ? "text-sidebar-accent-foreground"
-                              : "text-sidebar-foreground"
+                              ? "text-foreground"
+                              : "text-muted-foreground"
                           }`}
                         >
                           {item.label}
@@ -152,12 +138,12 @@ function LeafscanApp() {
                   </View>
                 </View>
 
-                <GlassPanel elevation="subtle" class="p-3.5 rounded-2xl gap-1">
-                  <Text class="text-xs font-bold text-primary">Local Vault · No Login</Text>
+                <View class="p-3.5 rounded-2xl bg-muted/70 border border-border gap-1">
+                  <Text class="text-xs font-semibold text-foreground">Local Vault · No Login</Text>
                   <Text class="text-[11px] text-muted-foreground">
                     {documents().length} document(s) stored privately on this device.
                   </Text>
-                </GlassPanel>
+                </View>
               </GlassPanel>
             </View>
           )}
@@ -165,14 +151,14 @@ function LeafscanApp() {
 
         {/* Main Content Viewport */}
         <View class="flex-1 relative">
-          <View class="flex-1 w-full self-center" style={{ maxWidth: isWide() ? 940 : undefined }}>
+          <View class="flex-1 w-full self-center" style={{ maxWidth: isWide() ? 920 : undefined }}>
             <If when={activeTab() === "home"}>{() => <HomePage />}</If>
             <If when={activeTab() === "files"}>{() => <FilesPage />}</If>
             <If when={activeTab() === "tools"}>{() => <ToolsPage />}</If>
             <If when={activeTab() === "settings"}>{() => <SettingsPage />}</If>
           </View>
 
-          {/* Floating Liquid Emerald Camera Orb FAB (Mobile) */}
+          {/* Floating Camera Orb FAB (Mobile) */}
           <If when={showFab() && !isWide()}>
             {() => (
               <View
@@ -181,15 +167,15 @@ function LeafscanApp() {
                 accessibilityLabel="Scan new document"
                 onPress={() => openCaptureFlow()}
                 activeStyle={{ opacity: 0.88, transform: [{ scale: 0.94 }] }}
-                class="absolute w-15 h-15 rounded-full bg-primary items-center justify-center"
+                class="absolute w-14 h-14 rounded-full bg-primary items-center justify-center"
                 style={{
                   right: 18,
-                  bottom: 92,
+                  bottom: 90,
                   glassEffect: "regular interactive",
-                  boxShadow: "inset 0 1.5px 0 rgba(255,255,255,0.55), 0 12px 28px rgba(12, 166, 120, 0.44)",
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 20px rgba(15, 20, 25, 0.22)",
                 }}
               >
-                <Icon name="camera" size={26} color={token("primary-foreground")} />
+                <Icon name="camera" size={25} color={token("primary-foreground")} />
               </View>
             )}
           </If>

@@ -6,7 +6,6 @@ import {
 } from "../store";
 import type { FilterPreset, PdfPageSize } from "../types";
 import { Icon } from "../ui/Icons";
-import { LiquidBackdrop } from "../ui/LiquidBackdrop";
 import { GlassPanel } from "../ui/LiquidGlass";
 import { AppButton, BadgePill } from "../ui/Primitives";
 
@@ -21,26 +20,26 @@ const FILTER_PREVIEWS: {
   {
     id: "magic",
     name: "Magic Color",
-    tagline: "Crisp white paper with vivid colored ink",
+    tagline: "Clean paper white with preserved ink color",
     paperBg: "#ffffff",
-    inkColor: "#142620",
-    accentBar: "#0ca678",
+    inkColor: "#14181c",
+    accentBar: "#0d9468",
   },
   {
     id: "bw",
     name: "B&W Doc",
-    tagline: "Razor-sharp monochrome flatbed contrast",
+    tagline: "High-contrast monochrome flatbed finish",
     paperBg: "#ffffff",
-    inkColor: "#0a0d0c",
-    accentBar: "#111815",
+    inkColor: "#0a0c0e",
+    accentBar: "#111315",
   },
   {
     id: "whiteboard",
     name: "Whiteboard",
-    tagline: "Flattens glare & pops diagram markers",
-    paperBg: "#f6fbff",
+    tagline: "Removes glare & sharpens marker lines",
+    paperBg: "#fafbfc",
     inkColor: "#1d4ed8",
-    accentBar: "#0891b2",
+    accentBar: "#2563eb",
   },
 ];
 
@@ -52,11 +51,10 @@ const PAGE_SIZES: { id: PdfPageSize; label: string; sub: string }[] = [
 
 export function OnboardingFlow() {
   const step = signal<0 | 1 | 2>(0);
-  const beamPhase = signal(0.32);
+  const beamPhase = signal(0.36);
 
-  // Subtle periodic scan-beam sweep on step 0
   const tickBeam = () => {
-    beamPhase.update((v) => (v >= 0.84 ? 0.16 : +(v + 0.04).toFixed(2)));
+    beamPhase.update((v) => (v >= 0.82 ? 0.18 : +(v + 0.16).toFixed(2)));
   };
 
   const selectedFilterMeta = () =>
@@ -74,19 +72,17 @@ export function OnboardingFlow() {
   return (
     <View
       testID="onboarding-flow"
-      class="absolute inset-0 items-center justify-center p-4"
+      class="absolute inset-0 bg-background items-center justify-center p-4"
       style={{ zIndex: 60 }}
     >
-      <LiquidBackdrop vibrant />
-
-      {/* Top Skip Pill */}
+      {/* Top Bar: Brand + Skip */}
       <View
-        class="absolute flex-row items-center justify-between px-5"
-        style={{ top: 18, left: 0, right: 0, zIndex: 62 }}
+        class="absolute flex-row items-center justify-between px-6"
+        style={{ top: 20, left: 0, right: 0, zIndex: 62 }}
       >
-        <View class="flex-row items-center gap-2">
+        <View class="flex-row items-center gap-2.5">
           <View class="w-8 h-8 rounded-xl bg-primary items-center justify-center">
-            <Icon name="leaf" size={18} color={token("primary-foreground")} />
+            <Icon name="leaf" size={17} color={token("primary-foreground")} />
           </View>
           <Text class="text-sm font-bold text-foreground">Leafscan</Text>
         </View>
@@ -98,88 +94,91 @@ export function OnboardingFlow() {
           onPress={() => completeOnboarding()}
           class="px-3.5 py-1.5 rounded-full"
         >
-          <Text class="text-xs font-semibold text-foreground">Skip</Text>
+          <Text class="text-xs font-semibold text-muted-foreground">Skip</Text>
         </GlassPanel>
       </View>
 
-      {/* Main Floating Liquid Glass Onboarding Card */}
+      {/* Crisp Architectural Liquid Glass Card */}
       <GlassPanel
         elevation="floating"
-        class="w-full rounded-[30px] p-6 gap-5"
-        style={{ maxWidth: 460 }}
+        class="w-full rounded-[28px] p-7 gap-6"
+        style={{ maxWidth: 448 }}
       >
-        {/* Step Progress Pills */}
-        <View class="flex-row items-center justify-center gap-2">
+        {/* Minimal Step Progress Indicator */}
+        <View class="flex-row items-center justify-center gap-1.5">
           {[0, 1, 2].map((idx) => (
             <View
               role="button"
               onPress={() => step.set(idx as 0 | 1 | 2)}
               class="rounded-full"
               style={{
-                height: 6,
-                width: step() === idx ? 32 : 10,
+                height: 4,
+                width: step() === idx ? 28 : 8,
                 backgroundColor: step() === idx ? token("primary") : token("muted-foreground"),
-                opacity: step() === idx ? 1 : 0.3,
+                opacity: step() === idx ? 1 : 0.28,
                 transitionProperty: "width, opacity",
-                transitionDuration: "220ms",
+                transitionDuration: "200ms",
               }}
             />
           ))}
         </View>
 
-        {/* STEP 0: Meet Leafscan — Animated Optical Glass Scanner Emblem */}
+        {/* STEP 0: Precision Paper Scanner Illustration (zero gradients, crisp drafting aesthetic) */}
         <If when={step() === 0}>
           {() => (
-            <View class="items-center gap-4">
-              <GlassPanel
+            <View class="items-center gap-5">
+              <View
                 role="button"
-                elevation="subtle"
                 onPress={tickBeam}
-                class="w-full rounded-3xl items-center justify-center py-5"
-                style={{ height: 200 }}
+                class="w-full rounded-2xl bg-muted/60 border border-border items-center justify-center py-4"
+                style={{ height: 196 }}
               >
                 <Canvas
-                  style={{ width: 220, height: 168 }}
+                  style={{ width: 220, height: 164 }}
                   draw={(cx, { width, height }) => {
                     const p = beamPhase();
-                    // Glowing emerald halo behind document card
-                    const glow = cx.createRadialGradient(width / 2, height / 2, 10, width / 2, height / 2, 92);
-                    glow.addColorStop(0, "rgba(16, 200, 146, 0.36)");
-                    glow.addColorStop(1, "rgba(16, 200, 146, 0)");
-                    cx.fillStyle = glow;
-                    cx.fillRect(0, 0, width, height);
+                    const isDark = settings().themeMode === "dark";
 
-                    // Frosted stylized paper sheet
-                    const px = width * 0.24;
-                    const py = height * 0.12;
-                    const pw = width * 0.52;
-                    const ph = height * 0.76;
-                    cx.fillStyle = "rgba(255, 255, 255, 0.92)";
+                    // Subtle drafting grid dots
+                    cx.fillStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(17,19,21,0.08)";
+                    for (let gx = 16; gx < width; gx += 16) {
+                      for (let gy = 16; gy < height; gy += 16) {
+                        cx.fillRect(gx, gy, 1.5, 1.5);
+                      }
+                    }
+
+                    // Crisp architectural paper sheet
+                    const px = width * 0.26;
+                    const py = height * 0.13;
+                    const pw = width * 0.48;
+                    const ph = height * 0.74;
+                    cx.fillStyle = isDark ? "#1a1d21" : "#ffffff";
                     cx.beginPath();
-                    cx.roundRect(px, py, pw, ph, 14);
+                    cx.roundRect(px, py, pw, ph, 10);
                     cx.fill();
-                    cx.strokeStyle = "rgba(12, 166, 120, 0.45)";
-                    cx.lineWidth = 1.5;
+                    cx.strokeStyle = isDark ? "rgba(255,255,255,0.16)" : "rgba(17,19,21,0.14)";
+                    cx.lineWidth = 1.25;
                     cx.stroke();
 
-                    // Document lines inside paper
-                    cx.fillStyle = "#0ca678";
+                    // Document typography lines
+                    cx.fillStyle = token("primary");
                     cx.beginPath();
-                    cx.roundRect(px + 14, py + 16, pw * 0.44, 7, 3.5);
+                    cx.roundRect(px + 14, py + 16, pw * 0.42, 6, 3);
                     cx.fill();
-                    cx.fillStyle = "rgba(15, 23, 20, 0.22)";
+
+                    cx.fillStyle = isDark ? "rgba(255,255,255,0.22)" : "rgba(17,19,21,0.16)";
                     for (let i = 0; i < 4; i++) {
                       cx.beginPath();
-                      cx.roundRect(px + 14, py + 38 + i * 18, pw * (i === 3 ? 0.52 : 0.72), 6, 3);
+                      cx.roundRect(px + 14, py + 36 + i * 17, pw * (i === 3 ? 0.48 : 0.72), 5, 2.5);
                       cx.fill();
                     }
 
-                    // Viewfinder corner brackets
+                    // Corner crop handles
                     cx.strokeStyle = token("primary");
-                    cx.lineWidth = 3;
+                    cx.lineWidth = 2.4;
                     cx.lineCap = "round";
-                    const m = 12;
-                    const cLen = 16;
+                    const m = 10;
+                    const cLen = 14;
                     const bx0 = px - m;
                     const by0 = py - m;
                     const bx1 = px + pw + m;
@@ -199,27 +198,22 @@ export function OnboardingFlow() {
                     cx.lineTo(bx1, by1 - cLen);
                     cx.stroke();
 
-                    // Optical emerald laser scan beam
+                    // Crisp solid optical scan hairline (tap card to step)
                     const beamY = py + ph * p;
-                    const grad = cx.createLinearGradient(0, beamY - 22, 0, beamY + 4);
-                    grad.addColorStop(0, "rgba(22, 211, 155, 0)");
-                    grad.addColorStop(1, "rgba(22, 211, 155, 0.42)");
-                    cx.fillStyle = grad;
-                    cx.fillRect(px - 6, beamY - 22, pw + 12, 24);
-                    cx.fillStyle = "#16d39b";
+                    cx.fillStyle = token("primary");
                     cx.beginPath();
-                    cx.roundRect(px - 8, beamY, pw + 16, 3.5, 2);
+                    cx.roundRect(px - 6, beamY, pw + 12, 2.5, 1.25);
                     cx.fill();
                   }}
                 />
-              </GlassPanel>
+              </View>
 
-              <View class="items-center gap-2 px-2">
+              <View class="items-center gap-2 px-1">
                 <Text class="text-2xl font-bold text-foreground text-center">
-                  Paper, turned into light.
+                  Paper, distilled.
                 </Text>
                 <Text class="text-sm text-muted-foreground text-center leading-relaxed">
-                  Scan, dewarp, sign, OCR, and export crisp PDFs in a sculpted Liquid Glass workspace.
+                  Scan, perspective-dewarp, sign, OCR, and export crisp PDFs locally — without accounts, ads, or watermarks.
                 </Text>
               </View>
 
@@ -245,45 +239,41 @@ export function OnboardingFlow() {
                 </Text>
               </View>
 
-              {/* Live Stylized Document Preview */}
-              <GlassPanel elevation="subtle" class="p-4 rounded-2xl items-center">
+              <View class="p-4 rounded-2xl bg-muted/60 border border-border items-center">
                 <View
                   class="w-full rounded-xl p-4 gap-2 border border-border"
                   style={{
                     backgroundColor: selectedFilterMeta().paperBg,
                     maxWidth: 270,
-                    boxShadow: "0 10px 26px rgba(0,0,0,0.12)",
+                    boxShadow: "0 4px 14px rgba(15,20,25,0.08)",
                   }}
                 >
                   <View
                     class="rounded-full"
-                    style={{ width: 68, height: 6, backgroundColor: selectedFilterMeta().accentBar }}
+                    style={{ width: 64, height: 5, backgroundColor: selectedFilterMeta().accentBar }}
                   />
-                  <Text
-                    class="text-xs font-bold"
-                    style={{ color: selectedFilterMeta().inkColor }}
-                  >
+                  <Text class="text-xs font-bold" style={{ color: selectedFilterMeta().inkColor }}>
                     LEAFSCAN OPTICAL PREVIEW
                   </Text>
                   <View class="gap-1.5 mt-1">
                     <View
                       class="rounded-full"
-                      style={{ width: "92%", height: 5, backgroundColor: selectedFilterMeta().inkColor, opacity: 0.25 }}
+                      style={{ width: "92%", height: 5, backgroundColor: selectedFilterMeta().inkColor, opacity: 0.22 }}
                     />
                     <View
                       class="rounded-full"
-                      style={{ width: "78%", height: 5, backgroundColor: selectedFilterMeta().inkColor, opacity: 0.2 }}
+                      style={{ width: "78%", height: 5, backgroundColor: selectedFilterMeta().inkColor, opacity: 0.18 }}
                     />
                     <View
                       class="rounded-full"
-                      style={{ width: "64%", height: 5, backgroundColor: selectedFilterMeta().inkColor, opacity: 0.2 }}
+                      style={{ width: "64%", height: 5, backgroundColor: selectedFilterMeta().inkColor, opacity: 0.18 }}
                     />
                   </View>
                   <Text class="text-[10px] font-semibold mt-1" style={{ color: selectedFilterMeta().accentBar }}>
                     {selectedFilterMeta().name} · {selectedFilterMeta().tagline}
                   </Text>
                 </View>
-              </GlassPanel>
+              </View>
 
               <View class="flex-row gap-2">
                 {FILTER_PREVIEWS.map((f) => (
@@ -292,7 +282,7 @@ export function OnboardingFlow() {
                     testID={`onboard-filter-${f.id}`}
                     elevation={settings().defaultFilter === f.id ? "strong" : "subtle"}
                     onPress={() => updateSettings({ defaultFilter: f.id })}
-                    class="flex-1 py-2.5 px-2 rounded-2xl items-center"
+                    class="flex-1 py-2.5 px-2 rounded-xl items-center"
                     style={
                       settings().defaultFilter === f.id
                         ? { borderColor: token("primary"), borderWidth: 1.5 }
@@ -313,16 +303,16 @@ export function OnboardingFlow() {
           )}
         </If>
 
-        {/* STEP 2: Glass Atmosphere & Page Format */}
+        {/* STEP 2: Theme & PDF Page Format */}
         <If when={step() === 2}>
           {() => (
             <View class="gap-4">
               <View class="items-center gap-1.5">
                 <Text class="text-xl font-bold text-foreground text-center">
-                  Choose your Liquid Glass
+                  Tailor your workspace
                 </Text>
                 <Text class="text-xs text-muted-foreground text-center">
-                  Zero sign-in required. Everything stays privately on your device.
+                  No account required. Your scans stay strictly on this device.
                 </Text>
               </View>
 
@@ -339,11 +329,11 @@ export function OnboardingFlow() {
                       : undefined
                   }
                 >
-                  <View class="w-10 h-10 rounded-full bg-pill-emerald items-center justify-center">
-                    <Icon name="sun" size={20} color={token("pill-emerald-fg")} />
+                  <View class="w-9 h-9 rounded-full bg-muted items-center justify-center">
+                    <Icon name="sun" size={18} color={token("foreground")} />
                   </View>
-                  <Text class="text-xs font-bold text-foreground">Daylight Pearl</Text>
-                  <Text class="text-[10px] text-muted-foreground text-center">Airy frosted glass</Text>
+                  <Text class="text-xs font-bold text-foreground">Light</Text>
+                  <Text class="text-[10px] text-muted-foreground text-center">Clean frosted glass</Text>
                 </GlassPanel>
 
                 <GlassPanel
@@ -358,11 +348,11 @@ export function OnboardingFlow() {
                       : undefined
                   }
                 >
-                  <View class="w-10 h-10 rounded-full bg-pill-cyan items-center justify-center">
-                    <Icon name="moon" size={20} color={token("pill-cyan-fg")} />
+                  <View class="w-9 h-9 rounded-full bg-muted items-center justify-center">
+                    <Icon name="moon" size={18} color={token("foreground")} />
                   </View>
-                  <Text class="text-xs font-bold text-foreground">Obsidian Jade</Text>
-                  <Text class="text-[10px] text-muted-foreground text-center">Deep luminous glass</Text>
+                  <Text class="text-xs font-bold text-foreground">Dark</Text>
+                  <Text class="text-[10px] text-muted-foreground text-center">Deep carbon glass</Text>
                 </GlassPanel>
               </View>
 
@@ -374,7 +364,7 @@ export function OnboardingFlow() {
                       role="button"
                       elevation={settings().defaultPageSize === p.id ? "strong" : "subtle"}
                       onPress={() => updateSettings({ defaultPageSize: p.id })}
-                      class="flex-1 py-2.5 px-2 rounded-2xl items-center"
+                      class="flex-1 py-2.5 px-2 rounded-xl items-center"
                       style={
                         settings().defaultPageSize === p.id
                           ? { borderColor: token("primary"), borderWidth: 1.5 }
@@ -397,7 +387,7 @@ export function OnboardingFlow() {
           )}
         </If>
 
-        {/* Bottom Action Row */}
+        {/* Footer Action Row */}
         <View class="flex-row items-center justify-between gap-3 pt-1">
           <If
             when={step() > 0}

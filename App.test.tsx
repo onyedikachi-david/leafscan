@@ -5,7 +5,7 @@ import type { ScanPage } from "./src/types";
 
 test("walks through no-login Liquid Glass onboarding and navigates all 4 tabs", async () => {
   const app = await open("./App.tsx");
-  expect(app.texts()).toContain("Paper, turned into light.");
+  expect(app.texts()).toContain("Paper, distilled.");
   expect(app.texts()).toContain("No Login Ever");
 
   await app.press("id:onboarding-next");
@@ -13,7 +13,7 @@ test("walks through no-login Liquid Glass onboarding and navigates all 4 tabs", 
   await app.press("id:onboard-filter-bw");
 
   await app.press("id:onboarding-next");
-  expect(app.texts()).toContain("Choose your Liquid Glass");
+  expect(app.texts()).toContain("Tailor your workspace");
   await app.press("id:onboarding-next");
 
   expect(app.texts()).toContain("Smart Scan");

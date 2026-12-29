@@ -5,14 +5,15 @@ import { settings } from "../store";
 export type GlassElevation = "subtle" | "regular" | "strong" | "floating";
 
 /**
- * Computes native Liquid Glass + CSS optical specular styling that adapts seamlessly
- * between Daylight Pearl Glass (light) and Obsidian Jade Glass (dark).
+ * Clean, neutral optical Liquid Glass styling (zero colored washes or neon blooms).
+ * Real optical refraction comes from native `glassEffect` + `backdropFilter` over
+ * scrolled documents and UI layers, paired with crisp hairline borders.
  */
 export function glassSurfaceStyle(elevation: GlassElevation = "regular", interactive = false): ViewStyle {
   const dark = settings().themeMode === "dark";
 
   const bg =
-    elevation === "strong" || elevation === "floating"
+    elevation === "floating" || elevation === "strong"
       ? token("glass-strong")
       : elevation === "subtle"
         ? token("glass-subtle")
@@ -20,20 +21,20 @@ export function glassSurfaceStyle(elevation: GlassElevation = "regular", interac
 
   const blur =
     elevation === "floating"
-      ? "blur(28px) saturate(190%)"
+      ? "blur(28px) saturate(160%)"
       : elevation === "strong"
-        ? "blur(24px) saturate(180%)"
+        ? "blur(22px) saturate(150%)"
         : elevation === "subtle"
-          ? "blur(14px) saturate(150%)"
-          : "blur(20px) saturate(175%)";
+          ? "blur(12px) saturate(130%)"
+          : "blur(18px) saturate(145%)";
 
   const shadow = dark
     ? elevation === "floating"
-      ? "inset 0 1px 0 rgba(255,255,255,0.20), inset 0 -1px 0 rgba(32,211,157,0.12), 0 18px 44px rgba(0,0,0,0.48)"
-      : "inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 24px rgba(0,0,0,0.30)"
+      ? "inset 0 1px 0 rgba(255,255,255,0.12), 0 12px 32px rgba(0,0,0,0.45)"
+      : "inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 10px rgba(0,0,0,0.25)"
     : elevation === "floating"
-      ? "inset 0 1px 0 rgba(255,255,255,0.92), inset 0 -1px 0 rgba(12,166,120,0.10), 0 16px 40px rgba(9,45,35,0.12)"
-      : "inset 0 1px 0 rgba(255,255,255,0.86), 0 6px 22px rgba(9,45,35,0.065)";
+      ? "inset 0 1px 0 rgba(255,255,255,0.95), 0 10px 30px rgba(15,20,25,0.08)"
+      : "inset 0 1px 0 rgba(255,255,255,0.90), 0 2px 8px rgba(15,20,25,0.04)";
 
   return {
     backgroundColor: bg,
@@ -41,7 +42,6 @@ export function glassSurfaceStyle(elevation: GlassElevation = "regular", interac
     borderColor: token("glass-border"),
     backdropFilter: blur,
     glassEffect: interactive ? "regular interactive" : "regular",
-    glassTintColor: token("glass-tint"),
     boxShadow: shadow,
   };
 }
@@ -63,13 +63,13 @@ export function GlassPanel(props: {
       role={props.role}
       accessibilityLabel={props.accessibilityLabel}
       onPress={props.onPress}
-      ios={{ backdropMaterial: props.elevation === "strong" ? "thick" : "regular" }}
+      ios={{ backdropMaterial: props.elevation === "floating" ? "regular" : "thin" }}
       class={props.class ?? "rounded-2xl"}
       style={{
         ...glassSurfaceStyle(props.elevation ?? "regular", Boolean(props.interactive || props.onPress)),
         ...(props.style ?? {}),
       }}
-      activeStyle={props.onPress ? { opacity: 0.88, transform: [{ scale: 0.985 }] } : undefined}
+      activeStyle={props.onPress ? { opacity: 0.88, transform: [{ scale: 0.988 }] } : undefined}
     >
       {props.children}
     </View>
