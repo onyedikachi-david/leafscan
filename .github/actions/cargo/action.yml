@@ -1,0 +1,84 @@
+name: Cargo (shared-deps)
+description: >
+  Installs huacnlee/cargo (the same drop-in cargo fork used by longbridge/nsh)
+  and caches ~/.cargo/targets/shared-deps/ so both ext/leafscan-cv and nsh's
+  generated .nsh/rust/* release runners reuse compiled dependencies across runs.
+
+inputs:
+  cache:
+    description: Unique cache bucket per job / target platform
+    required: true
+  lockfiles:
+    description: hashFiles pattern for Cargo/NSH dependency manifests
+    required: false
+    default: |
+      ext/leafscan-cv/Cargo.lock
+      ext/leafscan-cv/Cargo.toml
+      nsh.json
+
+runs:
+  using: composite
+  steps:
+    - name: Install huacnlee/cargo (Unix)
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        VERSION: "0.102.0-9"
+      run: |
+        set -euo pipefail
+        curl -fsSL https://huacnlee.github.io/cargo/install.sh | sh -s -- --version "${VERSION}"
+        echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "${GITHUB_PATH}"
+
+    - name: Install huacnlee/cargo (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        VERSION: "0.102.0-9"
+      run: |
+        $ErrorActionPreference = "Stop"
+        $install = [scriptblock]::Create((irm https://huacnlee.github.io/cargo/install.ps1))
+        & $install -Version $env:VERSION
+        $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
+        (Join-Path $cargoHome 'bin') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+    - name: Compute shared-deps cache key
+      id: key
+      shell: bash
+      env:
+        LOCKFILES: ${{ hashFiles(inputs.lockfiles) }}
+        NSH_VER: ${{ env.NSH_VERSION }}
+      run: |
+        set -euo pipefail
+        command -v cargo
+        version="$(cargo -V)"
+        echo "${version}"
+        case "${version}" in
+          *huacnlee/cargo*) ;;
+          *) echo "::error::Expected huacnlee/cargo on PATH, got: ${version}"; exit 1 ;;
+        esac
+        rustc_hash="$(rustc -vV | (sha256sum 2>/dev/null || shasum -a 256) | cut -c1-12)"
+        prefix="cargo-shared-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache }}-${NSH_VER:-nsh}-${rustc_hash}-"
+        echo "prefix=${prefix}" >> "${GITHUB_OUTPUT}"
+        echo "key=${prefix}${LOCKFILES}" >> "${GITHUB_OUTPUT}"
+
+    - name: Cache shared Rust dependencies (main, tags, manual)
+      if: github.event_name != 'pull_request'
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry/index/
+          ~/.cargo/git/db/
+          ~/.cargo/targets/shared-deps/
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.prefix }}
+
+    - name: Restore shared Rust dependencies (pull requests)
+      if: github.event_name == 'pull_request'
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.cargo/registry/index/
+          ~/.cargo/git/db/
+          ~/.cargo/targets/shared-deps/
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.prefix }}

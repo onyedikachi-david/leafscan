@@ -24,11 +24,11 @@ export function HomePage() {
   return (
     <Scroll class="flex-1 bg-transparent" contentStyle={{ paddingBottom: 112 }}>
       <View class="px-4 pt-4 gap-4">
-        {/* Floating Liquid Glass Search Bar & Quick Controls */}
+        {/* Solid Glass Search Field & Quick Controls */}
         <View class="flex-row items-center gap-2.5">
           <GlassPanel
-            elevation="strong"
-            class="flex-1 flex-row items-center gap-2.5 px-4 h-11 rounded-full"
+            elevation="control"
+            class="flex-1 flex-row items-center gap-2.5 px-4 h-11 rounded-xl"
           >
             <Icon name="search" size={17} color={token("muted-foreground")} />
             <Input
@@ -48,39 +48,39 @@ export function HomePage() {
 
           <GlassPanel
             role="button"
-            elevation="regular"
-            accessibilityLabel="Switch Liquid Glass theme"
+            elevation="control"
+            accessibilityLabel="Switch Solid Glass theme"
             onPress={() =>
               updateSettings({ themeMode: settings().themeMode === "dark" ? "light" : "dark" })
             }
-            class="w-11 h-11 rounded-full items-center justify-center"
+            class="w-11 h-11 rounded-xl items-center justify-center"
           >
             <Icon
               name={settings().themeMode === "dark" ? "sun" : "moon"}
               size={18}
-              color={token("primary")}
+              color={token("foreground")}
             />
           </GlassPanel>
 
           <GlassPanel
             role="button"
-            elevation="regular"
+            elevation="control"
             accessibilityLabel="Export local backup"
             onPress={() => exportLocalBackup()}
-            class="w-11 h-11 rounded-full items-center justify-center"
+            class="w-11 h-11 rounded-xl items-center justify-center"
           >
-            <Icon name="shield" size={18} color={token("pill-blue-fg")} />
+            <Icon name="shield" size={18} color={token("foreground")} />
           </GlassPanel>
 
           <GlassPanel
             role="button"
-            elevation="regular"
+            elevation="control"
             accessibilityLabel="What is new in Leafscan"
             onPress={() => openModal({ type: "whats-new" })}
-            class="px-3.5 h-11 rounded-full flex-row items-center gap-1.5"
+            class="px-3.5 h-11 rounded-xl flex-row items-center gap-1.5"
           >
-            <Icon name="leaf" size={16} color={token("primary")} />
-            <Text class="text-xs font-bold text-primary">OSS</Text>
+            <Icon name="leaf" size={16} color={token("pill-emerald-fg")} />
+            <Text class="text-xs font-bold text-foreground">OSS</Text>
           </GlassPanel>
         </View>
 

@@ -12,6 +12,8 @@ concurrency:
 
 env:
   NSH_VERSION: "v0.11.1"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -20,17 +22,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up huacnlee/cargo & shared-deps cache
+        uses: ./.github/actions/cargo
         with:
-          workspaces: ext/leafscan-cv
+          cache: ci-rust-cv
 
       - name: Run Rust unit tests
         run: cargo test --manifest-path ext/leafscan-cv/Cargo.toml
@@ -43,15 +45,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up huacnlee/cargo & shared-deps cache
+        uses: ./.github/actions/cargo
         with:
-          workspaces: ext/leafscan-cv
+          cache: ci-nsh-check
 
       - name: Install NSH
         uses: native-shell/setup-nsh@v1

@@ -24,7 +24,13 @@ import {
 } from "./src/store";
 import type { TabId } from "./src/types";
 import { Icon, type IconName } from "./src/ui/Icons";
-import { GlassPanel } from "./src/ui/LiquidGlass";
+import {
+  GlassPanel,
+  glassStateStyle,
+  glassSurfaceStyle,
+  solidPrimaryActiveStyle,
+  solidPrimaryButtonStyle,
+} from "./src/ui/LiquidGlass";
 
 const NAV_ITEMS: { id: TabId; label: string; icon: IconName }[] = [
   { id: "home", label: "Home", icon: "home" },
@@ -73,12 +79,15 @@ function LeafscanApp() {
           {() => (
             <View class="p-3.5" style={{ width: 248 }}>
               <GlassPanel
-                elevation="floating"
-                class="flex-1 rounded-[24px] px-3.5 py-5 justify-between"
+                elevation="regular"
+                class="flex-1 rounded-[22px] px-3.5 py-5 justify-between"
               >
                 <View class="gap-5">
                   <View class="flex-row items-center gap-2.5 px-2">
-                    <View class="w-9 h-9 rounded-xl bg-primary items-center justify-center">
+                    <View
+                      class="w-9 h-9 rounded-xl bg-primary items-center justify-center"
+                      style={solidPrimaryButtonStyle()}
+                    >
                       <Icon name="leaf" size={20} color={token("primary-foreground")} />
                     </View>
                     <View>
@@ -91,12 +100,9 @@ function LeafscanApp() {
                     role="button"
                     testID="sidebar-scan-btn"
                     onPress={() => openCaptureFlow()}
-                    activeStyle={{ opacity: 0.88, transform: [{ scale: 0.98 }] }}
-                    class="flex-row items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-primary"
-                    style={{
-                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 12px rgba(15,20,25,0.12)",
-                      glassEffect: "clear interactive",
-                    }}
+                    activeStyle={solidPrimaryActiveStyle()}
+                    class="flex-row items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary"
+                    style={solidPrimaryButtonStyle()}
                   >
                     <Icon name="camera" size={17} color={token("primary-foreground")} />
                     <Text class="text-sm font-semibold text-primary-foreground">New Scan</Text>
@@ -109,18 +115,15 @@ function LeafscanApp() {
                         testID={`nav-${item.id}`}
                         onPress={() => setActiveTab(item.id)}
                         activeStyle={{ opacity: 0.8 }}
-                        class={`flex-row items-center gap-3 px-3.5 py-2.5 rounded-xl ${
-                          activeTab() === item.id
-                            ? "bg-sidebar-accent border border-glass-border"
-                            : "bg-transparent"
-                        }`}
+                        class="flex-row items-center gap-3 px-3.5 py-2.5 rounded-xl"
+                        style={activeTab() === item.id ? glassStateStyle() : undefined}
                       >
                         <Icon
                           name={item.icon}
                           size={18}
                           color={
                             activeTab() === item.id
-                              ? token("primary")
+                              ? token("foreground")
                               : token("muted-foreground")
                           }
                         />
@@ -138,12 +141,12 @@ function LeafscanApp() {
                   </View>
                 </View>
 
-                <View class="p-3.5 rounded-2xl bg-muted/70 border border-border gap-1">
+                <GlassPanel elevation="subtle" class="p-3.5 rounded-2xl gap-1">
                   <Text class="text-xs font-semibold text-foreground">Local Vault · No Login</Text>
                   <Text class="text-[11px] text-muted-foreground">
                     {documents().length} document(s) stored privately on this device.
                   </Text>
-                </View>
+                </GlassPanel>
               </GlassPanel>
             </View>
           )}
@@ -166,13 +169,12 @@ function LeafscanApp() {
                 testID="camera-fab"
                 accessibilityLabel="Scan new document"
                 onPress={() => openCaptureFlow()}
-                activeStyle={{ opacity: 0.88, transform: [{ scale: 0.94 }] }}
+                activeStyle={solidPrimaryActiveStyle()}
                 class="absolute w-14 h-14 rounded-full bg-primary items-center justify-center"
                 style={{
+                  ...solidPrimaryButtonStyle(),
                   right: 18,
                   bottom: 90,
-                  glassEffect: "regular interactive",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 20px rgba(15, 20, 25, 0.22)",
                 }}
               >
                 <Icon name="camera" size={25} color={token("primary-foreground")} />
@@ -182,7 +184,7 @@ function LeafscanApp() {
         </View>
       </View>
 
-      {/* Mobile Floating Liquid Glass Pill Bottom Dock */}
+      {/* Mobile Floating Solid Glass Pill Bottom Dock */}
       <If when={!isWide()}>
         {() => (
           <View
@@ -191,7 +193,7 @@ function LeafscanApp() {
           >
             <GlassPanel
               elevation="floating"
-              class="flex-row items-center rounded-full py-2 px-2.5"
+              class="flex-row items-center rounded-full py-2 px-2.5 gap-1"
             >
               {NAV_ITEMS.map((item) => (
                 <View
@@ -199,18 +201,17 @@ function LeafscanApp() {
                   testID={`nav-${item.id}`}
                   onPress={() => setActiveTab(item.id)}
                   activeStyle={{ opacity: 0.82, transform: [{ scale: 0.96 }] }}
-                  class={`flex-1 items-center justify-center gap-0.5 py-1.5 rounded-full ${
-                    activeTab() === item.id ? "bg-accent" : "bg-transparent"
-                  }`}
+                  class="flex-1 items-center justify-center gap-0.5 py-1.5 rounded-full"
+                  style={activeTab() === item.id ? glassStateStyle() : undefined}
                 >
                   <Icon
                     name={item.icon}
                     size={20}
-                    color={activeTab() === item.id ? token("primary") : token("muted-foreground")}
+                    color={activeTab() === item.id ? token("foreground") : token("muted-foreground")}
                   />
                   <Text
                     class={`text-[11px] font-bold ${
-                      activeTab() === item.id ? "text-primary" : "text-muted-foreground"
+                      activeTab() === item.id ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
                     {item.label}
@@ -233,17 +234,17 @@ function LeafscanApp() {
         {() => (
           <View
             class="absolute inset-0 items-center justify-center"
-            style={{ backgroundColor: "rgba(6, 14, 12, 0.36)", backdropFilter: "blur(6px)", zIndex: 70 }}
+            style={{ backgroundColor: "rgba(10, 11, 14, 0.42)", backdropFilter: "blur(6px)", zIndex: 70 }}
           >
             <GlassPanel elevation="floating" class="px-5 py-3.5 rounded-full flex-row items-center gap-3">
-              <Icon name="sparkles" size={18} color={token("primary")} />
+              <Icon name="sparkles" size={18} color={token("foreground")} />
               <Text class="text-sm font-bold text-foreground">{busyMessage()}</Text>
             </GlassPanel>
           </View>
         )}
       </If>
 
-      {/* Floating Liquid Glass Toast Stack */}
+      {/* Floating Solid Glass Toast Stack */}
       <If when={toasts().length > 0}>
         {() => (
           <View
@@ -253,17 +254,20 @@ function LeafscanApp() {
             <Each of={toasts()} key={(t) => t.id}>
               {(toast) => (
                 <View
-                  class={`px-4 py-2.5 rounded-full border ${
+                  class={`px-4 py-2.5 rounded-full ${
                     toast().tone === "error"
-                      ? "bg-destructive border-destructive"
+                      ? "bg-destructive"
                       : toast().tone === "info"
-                        ? "bg-glass-strong border-glass-border"
-                        : "bg-primary border-primary"
+                        ? ""
+                        : "bg-primary"
                   }`}
-                  style={{
-                    backdropFilter: "blur(18px)",
-                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 10px 26px rgba(8,28,22,0.18)",
-                  }}
+                  style={
+                    toast().tone === "info"
+                      ? glassSurfaceStyle("floating", false)
+                      : toast().tone === "error"
+                        ? { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.24), 0 10px 24px -10px rgba(0,0,0,0.4)" }
+                        : solidPrimaryButtonStyle()
+                  }
                 >
                   <Text
                     class={`text-xs font-bold ${

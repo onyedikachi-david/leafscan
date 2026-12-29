@@ -2,4 +2,5 @@
 target/
 ext/*/target/
 node_modules/
+dist/
 .DS_Store

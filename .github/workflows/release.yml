@@ -21,6 +21,8 @@ permissions:
 
 env:
   NSH_VERSION: "v0.11.1"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -34,7 +36,7 @@ jobs:
       is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Resolve release metadata
         id: meta
@@ -68,10 +70,10 @@ jobs:
         with:
           components: clippy
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up huacnlee/cargo & shared-deps cache
+        uses: ./.github/actions/cargo
         with:
-          workspaces: ext/leafscan-cv
+          cache: ci-rust-cv
 
       - name: Install NSH
         uses: native-shell/setup-nsh@v1
@@ -92,7 +94,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install NSH (Web runtime)
         uses: native-shell/setup-nsh@v1
@@ -124,10 +126,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Linux GTK 4 & WebKitGTK 6.0 build dependencies
         run: |
+          (grep -rls packages.microsoft.com /etc/apt/sources.list.d || true) | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libgtk-4-dev \
@@ -138,10 +141,10 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up huacnlee/cargo & shared-deps cache
+        uses: ./.github/actions/cargo
         with:
-          workspaces: ext/leafscan-cv
+          cache: release-linux
 
       - name: Install NSH
         uses: native-shell/setup-nsh@v1
@@ -171,31 +174,32 @@ jobs:
           path: release/*
           if-no-files-found: error
 
-  build-macos:
-    name: Build macOS (Universal)
+  build-apple:
+    name: Build macOS & iOS
     needs: prepare
     runs-on: macos-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Install Rust toolchain (arm64 + x86_64)
+      - name: Install Rust toolchain (macOS Universal + iOS)
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up huacnlee/cargo & shared-deps cache
+        uses: ./.github/actions/cargo
         with:
-          workspaces: ext/leafscan-cv
+          cache: release-apple
 
-      - name: Install NSH
+      - name: Install NSH (macOS + iOS runtime)
         uses: native-shell/setup-nsh@v1
         with:
           version: ${{ env.NSH_VERSION }}
+          components: ios
 
-      - name: Configure optional Apple signing keychain
-        id: signing
+      - name: Configure optional macOS signing keychain
+        id: macos_signing
         env:
           MACOS_CERT_BASE64: ${{ secrets.MACOS_CERT_BASE64 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
@@ -233,7 +237,7 @@ jobs:
           VERSION="${{ needs.prepare.outputs.version }}"
           BUILD="${{ needs.prepare.outputs.build }}"
 
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+          if [ "${{ steps.macos_signing.outputs.signed }}" = "true" ]; then
             SIGN_ID="${MACOS_SIGN_IDENTITY}"
           else
             SIGN_ID="-"
@@ -245,7 +249,7 @@ jobs:
             --build "${BUILD}" \
             --out dist/macos
 
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ] && [ -n "${APPLE_NOTARY_KEY_BASE64}" ] && [ -n "${APPLE_NOTARY_KEY_ID}" ] && [ -n "${APPLE_NOTARY_ISSUER_ID}" ]; then
+          if [ "${{ steps.macos_signing.outputs.signed }}" = "true" ] && [ -n "${APPLE_NOTARY_KEY_BASE64}" ] && [ -n "${APPLE_NOTARY_KEY_ID}" ] && [ -n "${APPLE_NOTARY_ISSUER_ID}" ]; then
             NOTARY_KEY="${RUNNER_TEMP}/AuthKey.p8"
             echo "${APPLE_NOTARY_KEY_BASE64}" | base64 --decode > "${NOTARY_KEY}"
             ditto -c -k --keepParent dist/macos/Leafscan.app "${RUNNER_TEMP}/Leafscan-notarize.zip"
@@ -271,18 +275,89 @@ jobs:
             -srcfolder "${DMG_STAGE}" \
             -ov -format UDZO \
             "release/leafscan-${VERSION}-macos-universal.dmg"
+
+      - name: Configure optional iOS signing keychain & profile
+        id: ios_signing
+        env:
+          IOS_CERT_BASE64: ${{ secrets.IOS_CERT_BASE64 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${IOS_CERT_BASE64}" ] && [ -n "${IOS_PROVISIONING_PROFILE_BASE64}" ] && [ -n "${IOS_SIGN_IDENTITY}" ]; then
+            KEYCHAIN_PATH="${RUNNER_TEMP}/ios-signing.keychain-db"
+            KEYCHAIN_PASS="$(openssl rand -hex 24)"
+            CERT_PATH="${RUNNER_TEMP}/ios-cert.p12"
+            PROFILE_PATH="${RUNNER_TEMP}/ios.mobileprovision"
+
+            echo "${IOS_CERT_BASE64}" | base64 --decode > "${CERT_PATH}"
+            echo "${IOS_PROVISIONING_PROFILE_BASE64}" | base64 --decode > "${PROFILE_PATH}"
+
+            security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+            security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security import "${CERT_PATH}" -P "${IOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
+            security list-keychain -d user -s "${KEYCHAIN_PATH}" login.keychain-db
+            security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+
+            echo "signed=true" >> "${GITHUB_OUTPUT}"
+            echo "keychain=${KEYCHAIN_PATH}" >> "${GITHUB_OUTPUT}"
+            echo "profile=${PROFILE_PATH}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            echo "No iOS signing secrets set; building unsigned arm64 IPA (sideloadable) and iOS Simulator .app."
+          fi
+
+      - name: Package iOS (Device IPA & Simulator .app)
+        env:
+          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          BUILD="${{ needs.prepare.outputs.build }}"
+          mkdir -p release
+
+          nsh package --target ios-simulator \
+            --app-version "${VERSION}" \
+            --build "${BUILD}" \
+            --out dist/ios-sim
+          ditto -c -k --keepParent dist/ios-sim/Leafscan.app "release/leafscan-${VERSION}-ios-simulator.app.zip"
+
+          if [ "${{ steps.ios_signing.outputs.signed }}" = "true" ]; then
+            nsh package --target ios \
+              --sign "${IOS_SIGN_IDENTITY}" \
+              --profile "${{ steps.ios_signing.outputs.profile }}" \
+              --app-version "${VERSION}" \
+              --build "${BUILD}" \
+              --out dist/ios-device
+            cp dist/ios-device/Leafscan.ipa "release/leafscan-${VERSION}-ios.ipa"
+          else
+            nsh package --target ios \
+              --app-version "${VERSION}" \
+              --build "${BUILD}" \
+              --out dist/ios-device
+            mkdir -p "${RUNNER_TEMP}/ipa-stage/Payload"
+            cp -R dist/ios-device/Leafscan.app "${RUNNER_TEMP}/ipa-stage/Payload/"
+            (cd "${RUNNER_TEMP}/ipa-stage" && zip -qr "${GITHUB_WORKSPACE}/release/leafscan-${VERSION}-ios-unsigned.ipa" Payload)
+          fi
           ls -lh release/
 
-      - name: Clean up temporary macOS keychain
-        if: always() && steps.signing.outputs.signed == 'true'
+      - name: Clean up temporary Apple keychains & profiles
+        if: always()
         run: |
-          security delete-keychain "${{ steps.signing.outputs.keychain }}" || true
-          rm -f "${RUNNER_TEMP}/macos-cert.p12"
+          if [ -n "${{ steps.macos_signing.outputs.keychain }}" ]; then
+            security delete-keychain "${{ steps.macos_signing.outputs.keychain }}" || true
+          fi
+          if [ -n "${{ steps.ios_signing.outputs.keychain }}" ]; then
+            security delete-keychain "${{ steps.ios_signing.outputs.keychain }}" || true
+          fi
+          rm -f "${RUNNER_TEMP}/macos-cert.p12" "${RUNNER_TEMP}/ios-cert.p12" "${RUNNER_TEMP}/ios.mobileprovision"
 
-      - name: Upload macOS release artifacts
+      - name: Upload macOS & iOS release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-macos
+          name: release-apple
           path: release/*
           if-no-files-found: error
 
@@ -292,15 +367,15 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up huacnlee/cargo & shared-deps cache
+        uses: ./.github/actions/cargo
         with:
-          workspaces: ext/leafscan-cv
+          cache: release-windows
 
       - name: Install Inno Setup 6 (for per-user setup.exe)
         shell: pwsh
@@ -359,7 +434,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -396,10 +471,10 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up huacnlee/cargo & shared-deps cache
+        uses: ./.github/actions/cargo
         with:
-          workspaces: ext/leafscan-cv
+          cache: release-android
 
       - name: Install NSH (Android runtime)
         uses: native-shell/setup-nsh@v1
@@ -459,122 +534,15 @@ jobs:
           path: release/*
           if-no-files-found: error
 
-  build-ios:
-    name: Build iOS (IPA & Simulator)
-    needs: [prepare, build-macos]
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Rust toolchain (iOS arm64 & simulator)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim
-
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: ext/leafscan-cv
-
-      - name: Install NSH (iOS runtime)
-        uses: native-shell/setup-nsh@v1
-        with:
-          version: ${{ env.NSH_VERSION }}
-          components: ios
-
-      - name: Configure optional iOS signing keychain & profile
-        id: signing
-        env:
-          IOS_CERT_BASE64: ${{ secrets.IOS_CERT_BASE64 }}
-          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
-          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
-        run: |
-          set -euo pipefail
-          if [ -n "${IOS_CERT_BASE64}" ] && [ -n "${IOS_PROVISIONING_PROFILE_BASE64}" ] && [ -n "${IOS_SIGN_IDENTITY}" ]; then
-            KEYCHAIN_PATH="${RUNNER_TEMP}/ios-signing.keychain-db"
-            KEYCHAIN_PASS="$(openssl rand -hex 24)"
-            CERT_PATH="${RUNNER_TEMP}/ios-cert.p12"
-            PROFILE_PATH="${RUNNER_TEMP}/ios.mobileprovision"
-
-            echo "${IOS_CERT_BASE64}" | base64 --decode > "${CERT_PATH}"
-            echo "${IOS_PROVISIONING_PROFILE_BASE64}" | base64 --decode > "${PROFILE_PATH}"
-
-            security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-            security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
-            security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-            security import "${CERT_PATH}" -P "${IOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
-            security list-keychain -d user -s "${KEYCHAIN_PATH}" login.keychain-db
-            security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-
-            echo "signed=true" >> "${GITHUB_OUTPUT}"
-            echo "keychain=${KEYCHAIN_PATH}" >> "${GITHUB_OUTPUT}"
-            echo "profile=${PROFILE_PATH}" >> "${GITHUB_OUTPUT}"
-          else
-            echo "signed=false" >> "${GITHUB_OUTPUT}"
-            echo "No iOS signing secrets set; building unsigned arm64 IPA (sideloadable) and iOS Simulator .app."
-          fi
-
-      - name: Package iOS (Device IPA & Simulator .app)
-        env:
-          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
-        run: |
-          set -euo pipefail
-          VERSION="${{ needs.prepare.outputs.version }}"
-          BUILD="${{ needs.prepare.outputs.build }}"
-          mkdir -p release
-
-          # 1. iOS Simulator bundle (ad-hoc signed, drag-and-drop onto Xcode Simulator)
-          nsh package --target ios-simulator \
-            --app-version "${VERSION}" \
-            --build "${BUILD}" \
-            --out dist/ios-sim
-          ditto -c -k --keepParent dist/ios-sim/Leafscan.app "release/leafscan-${VERSION}-ios-simulator.app.zip"
-
-          # 2. iOS Device package (signed .ipa when Apple secrets exist, unsigned .ipa otherwise)
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            nsh package --target ios \
-              --sign "${IOS_SIGN_IDENTITY}" \
-              --profile "${{ steps.signing.outputs.profile }}" \
-              --app-version "${VERSION}" \
-              --build "${BUILD}" \
-              --out dist/ios-device
-            cp dist/ios-device/Leafscan.ipa "release/leafscan-${VERSION}-ios.ipa"
-          else
-            nsh package --target ios \
-              --app-version "${VERSION}" \
-              --build "${BUILD}" \
-              --out dist/ios-device
-            mkdir -p "${RUNNER_TEMP}/ipa-stage/Payload"
-            cp -R dist/ios-device/Leafscan.app "${RUNNER_TEMP}/ipa-stage/Payload/"
-            (cd "${RUNNER_TEMP}/ipa-stage" && zip -qr "${GITHUB_WORKSPACE}/release/leafscan-${VERSION}-ios-unsigned.ipa" Payload)
-          fi
-          ls -lh release/
-
-      - name: Clean up temporary iOS keychain & profile
-        if: always() && steps.signing.outputs.signed == 'true'
-        run: |
-          security delete-keychain "${{ steps.signing.outputs.keychain }}" || true
-          rm -f "${RUNNER_TEMP}/ios-cert.p12" "${RUNNER_TEMP}/ios.mobileprovision"
-
-      - name: Upload iOS release artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-ios
-          path: release/*
-          if-no-files-found: error
-
   publish-release:
     name: Publish GitHub Release
     needs:
       - prepare
       - build-web
       - build-linux
-      - build-macos
+      - build-apple
       - build-windows
       - build-android
-      - build-ios
     runs-on: ubuntu-24.04
     steps:
       - name: Download all platform release artifacts

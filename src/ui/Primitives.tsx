@@ -1,7 +1,13 @@
 import type { JSX } from "nsh";
 import { Scroll, Text, token, View } from "nsh";
+import { settings } from "../store";
 import { Icon, type IconName } from "./Icons";
-import { GlassPanel, glassSurfaceStyle } from "./LiquidGlass";
+import {
+  GlassPanel,
+  glassSurfaceStyle,
+  solidPrimaryActiveStyle,
+  solidPrimaryButtonStyle,
+} from "./LiquidGlass";
 
 export type PillTone = "emerald" | "blue" | "coral" | "cyan" | "amber" | "violet";
 
@@ -38,9 +44,9 @@ export function AppButton(props: {
   const bgClass = () => {
     switch (variant()) {
       case "secondary":
-        return "bg-secondary border border-glass-border";
+        return "bg-secondary";
       case "outline":
-        return "bg-glass-subtle border border-primary/50";
+        return "bg-transparent";
       case "ghost":
         return "bg-transparent";
       case "danger":
@@ -55,7 +61,7 @@ export function AppButton(props: {
       case "secondary":
         return "text-secondary-foreground";
       case "outline":
-        return "text-primary";
+        return "text-foreground";
       case "ghost":
         return "text-foreground";
       case "danger":
@@ -70,7 +76,7 @@ export function AppButton(props: {
       case "secondary":
         return token("secondary-foreground");
       case "outline":
-        return token("primary");
+        return token("foreground");
       case "ghost":
         return token("foreground");
       default:
@@ -79,25 +85,25 @@ export function AppButton(props: {
   };
 
   const padClass = () => {
-    if (size() === "sm") return "px-3.5 py-1.5 rounded-full";
-    if (size() === "lg") return "px-6 py-3.5 rounded-full";
-    return "px-4.5 py-2.5 rounded-full";
+    if (size() === "sm") return "px-3.5 py-1.5 rounded-xl";
+    if (size() === "lg") return "px-6 py-3.5 rounded-xl";
+    return "px-4.5 py-2.5 rounded-xl";
   };
 
   const buttonStyle = () => {
     if (variant() === "primary") {
-      return {
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 10px rgba(15, 20, 25, 0.12)",
-        glassEffect: "clear interactive" as const,
-      };
+      return solidPrimaryButtonStyle();
     }
     if (variant() === "secondary" || variant() === "outline") {
-      return {
-        backdropFilter: "blur(14px)",
-        glassEffect: "clear interactive" as const,
-      };
+      return glassSurfaceStyle("control", true);
     }
     return undefined;
+  };
+
+  const activeState = () => {
+    if (props.disabled) return undefined;
+    if (variant() === "primary") return solidPrimaryActiveStyle();
+    return { opacity: 0.84, transform: [{ scale: 0.98 }] };
   };
 
   return (
@@ -108,7 +114,7 @@ export function AppButton(props: {
         if (!props.disabled) props.onPress();
       }}
       style={buttonStyle()}
-      activeStyle={props.disabled ? undefined : { opacity: 0.86, transform: [{ scale: 0.97 }] }}
+      activeStyle={activeState()}
       class={`flex-row items-center justify-center gap-2 ${padClass()} ${bgClass()} ${
         props.fullWidth ? "w-full" : ""
       } ${props.disabled ? "opacity-45" : ""}`}
@@ -131,12 +137,14 @@ export function ToolTile(props: {
   onPress: () => void;
   testID?: string;
 }) {
+  const dark = () => settings().themeMode === "dark";
+
   return (
     <View
       testID={props.testID}
       role="button"
       onPress={props.onPress}
-      activeStyle={{ opacity: 0.82, transform: [{ scale: 0.95 }] }}
+      activeStyle={{ opacity: 0.82, transform: [{ scale: 0.96 }] }}
       class="items-center gap-2 py-2.5 px-1 rounded-2xl"
       style={{ flexBasis: "25%", width: "25%" }}
     >
@@ -147,11 +155,12 @@ export function ToolTile(props: {
             width: 50,
             height: 50,
             backgroundColor: pillColors(props.tone).bg,
-            borderWidth: 1,
-            borderColor: token("glass-border"),
-            backdropFilter: "blur(12px)",
+            borderWidth: 0,
+            backdropFilter: "blur(14px)",
             glassEffect: "clear interactive",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 12px rgba(10,35,28,0.06)",
+            boxShadow: dark()
+              ? "inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px rgba(255,255,255,0.07), 0 1px 2px rgba(0,0,0,0.16)"
+              : "inset 0 1px 0 rgba(255,255,255,0.88), 0 0 0 1px rgba(59,66,83,0.10), 0 1px 2px rgba(32,37,49,0.06)",
           }}
         >
           <Icon name={props.icon} size={22} color={pillColors(props.tone).fg} />
@@ -186,11 +195,11 @@ export function SectionHeader(props: {
         {() => (
           <GlassPanel
             role="button"
-            elevation="subtle"
+            elevation="control"
             onPress={props.onAction}
             class="flex-row items-center gap-0.5 py-1 px-2.5 rounded-full"
           >
-            <Text class="text-xs font-semibold text-foreground/80">{props.actionLabel}</Text>
+            <Text class="text-xs font-semibold text-foreground/85">{props.actionLabel}</Text>
             <Icon name="chevron-right" size={13} color={token("muted-foreground")} />
           </GlassPanel>
         )}
@@ -231,13 +240,13 @@ export function ModalOverlay(props: {
     <View
       class="absolute inset-0 items-center justify-center p-4"
       style={{
-        backgroundColor: "rgba(6, 14, 12, 0.44)",
+        backgroundColor: "rgba(10, 11, 14, 0.46)",
         backdropFilter: "blur(8px)",
         zIndex: 50,
       }}
     >
       <View
-        class="w-full rounded-[28px] overflow-hidden"
+        class="w-full rounded-[24px] overflow-hidden"
         style={{
           ...glassSurfaceStyle("floating", false),
           maxWidth: props.maxWidth ?? 520,
@@ -253,7 +262,7 @@ export function ModalOverlay(props: {
           </View>
           <GlassPanel
             role="button"
-            elevation="subtle"
+            elevation="control"
             accessibilityLabel="Close dialog"
             onPress={props.onClose}
             class="w-8 h-8 rounded-full items-center justify-center"
