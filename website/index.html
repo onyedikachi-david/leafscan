@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en" data-appearance="system" data-preset="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Leafscan — Open-Source Document Scanner &amp; PDF Studio</title>
+  <meta name="description" content="Open-source, local-first CamScanner alternative built with Native Shell (nsh) and Rust. Live camera scanning, 4-point homography dewarp, on-device OCR, and native builds for all six platforms." />
+  <meta property="og:title" content="Leafscan — Paper, distilled into crisp native PDFs." />
+  <meta property="og:description" content="Open-source, local-first document scanner & PDF studio built with Native Shell and Rust." />
+  <meta property="og:image" content="screenshots/13-desktop-light.png" />
+  <link rel="icon" type="image/svg+xml" href="brand/leafscan.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    // FOUC-free appearance & preset boot (before first paint)
+    (() => {
+      try {
+        const html = document.documentElement;
+        const appearance = localStorage.getItem('leafscan-appearance') || 'system';
+        const preset = localStorage.getItem('leafscan-preset') || 'emerald';
+        const dark = appearance === 'dark' || (appearance === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        html.dataset.appearance = appearance;
+        html.dataset.preset = preset;
+        html.classList.add(dark ? 'dark' : 'light');
+        const m = document.querySelector('meta[name="color-scheme"]');
+        if (m && appearance !== 'system') m.content = appearance;
+      } catch {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header on-dark" id="site-header">
+    <div class="site-header__row">
+      <div class="site-header__start">
+        <a class="brand" href="#top" aria-label="Leafscan Home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 28 28" fill="none">
+              <path d="M21 7C13.6 7 8.4 11 7.6 18C7.5 19.2 8.4 20.1 9.6 20C16.6 19.2 21 14.4 21 7Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M8.2 19.8L15.6 12.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand__family">Leafscan</span>
+        </a>
+        <span class="brand__slash" aria-hidden="true">/</span>
+        <span class="brand__product">OSS</span>
+        <span class="stage-badge">v1.0.0</span>
+
+        <nav class="site-nav" aria-label="Primary">
+          <a class="nav-link" href="#studio">Studio</a>
+          <a class="nav-link" href="#engine">Engine</a>
+          <a class="nav-link" href="#screens">Screens</a>
+          <a class="nav-link" href="#downloads">Downloads</a>
+        </nav>
+      </div>
+
+      <div class="site-header__end">
+        <button type="button" class="theme-button" id="theme-btn" popovertarget="theme-menu" aria-label="Choose accent atmosphere">
+          <span class="swatch-dot" aria-hidden="true"></span>
+          <span class="theme-button__label">Accent</span>
+        </button>
+
+        <div class="menu" id="theme-menu" popover>
+          <div class="menu__head">
+            <span>Atmosphere</span>
+            <span>Hero &amp; UI accent</span>
+          </div>
+          <div class="tiles" role="radiogroup" aria-label="Accent presets">
+            <button type="button" class="tile" role="radio" aria-checked="true" data-preset-choice="emerald" style="--t-page:#f1f4f2;--t-card:#ffffff;--t-edge:#dfe4e1;--t-ink:#0e1412;--t-fill:#147a47">
+              <span class="tile__ring"><span class="tile__page"><span class="tile__card"><b>Aa</b><i></i></span></span></span>
+              <span class="tile__name">Emerald</span>
+            </button>
+            <button type="button" class="tile" role="radio" aria-checked="false" data-preset-choice="neutral" style="--t-page:#f4f4f5;--t-card:#ffffff;--t-edge:#e4e4e7;--t-ink:#18181b;--t-fill:#18181b">
+              <span class="tile__ring"><span class="tile__page"><span class="tile__card"><b>Aa</b><i></i></span></span></span>
+              <span class="tile__name">Neutral</span>
+            </button>
+            <button type="button" class="tile" role="radio" aria-checked="false" data-preset-choice="ocean" style="--t-page:#eff6ff;--t-card:#ffffff;--t-edge:#dbeafe;--t-ink:#0f172a;--t-fill:#1565c0">
+              <span class="tile__ring"><span class="tile__page"><span class="tile__card"><b>Aa</b><i></i></span></span></span>
+              <span class="tile__name">Ocean</span>
+            </button>
+            <button type="button" class="tile" role="radio" aria-checked="false" data-preset-choice="paper" style="--t-page:#f5f2eb;--t-card:#fffdf9;--t-edge:#e7dfd1;--t-ink:#1c1917;--t-fill:#7c5c2b">
+              <span class="tile__ring"><span class="tile__page"><span class="tile__card"><b>Aa</b><i></i></span></span></span>
+              <span class="tile__name">Paper</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="segmented" role="radiogroup" aria-label="Appearance">
+          <button type="button" role="radio" aria-checked="true" data-appearance-btn="system" title="System appearance" aria-label="System appearance">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </button>
+          <button type="button" role="radio" aria-checked="false" data-appearance-btn="light" title="Light Paper" aria-label="Light Paper">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button type="button" role="radio" aria-checked="false" data-appearance-btn="dark" title="Dark Studio" aria-label="Dark Studio">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+
+        <a class="icon-button" href="https://github.com/onyedikachi-david/leafscan" target="_blank" rel="noopener" aria-label="Leafscan on GitHub">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.38-1.33-1.75-1.33-1.75-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.02 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Atmospheric Dark Hero with WebGL2 Volumetric Shaft of Light -->
+    <section class="hero on-dark" id="hero">
+      <canvas class="hero__light" id="hero-light" aria-hidden="true"></canvas>
+      <div class="column hero__column">
+        <h1 class="hero__title">
+          <span class="word" style="--w:0">Paper,</span>
+          <span class="word" style="--w:1">distilled</span>
+          <span class="word" style="--w:2">into</span>
+          <span class="word" style="--w:3">crisp</span>
+          <span class="word" style="--w:4">native&nbsp;PDFs.</span>
+        </h1>
+        <p class="hero__lead enter" style="--i:4">
+          An open-source, local-first alternative to CamScanner built with Native Shell and Rust. Live camera scanning, 4-point homography dewarp, and on-device OCR across six platforms.
+        </p>
+        <div class="hero__actions enter" style="--i:5">
+          <a class="site-button" id="hero-download-btn" href="#downloads">Download v1.0.0</a>
+          <div class="install">
+            <span class="install__prompt">$</span>
+            <code class="install__text">git clone https://github.com/onyedikachi-david/leafscan.git</code>
+            <button type="button" class="install__copy" data-copy="git clone https://github.com/onyedikachi-david/leafscan.git && cd leafscan && nsh run" aria-label="Copy clone command">
+              <span class="when-idle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </span>
+              <span class="when-done">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Centerpiece Live Device Stage -->
+        <div class="stage enter" style="--i:6">
+          <div class="stage__scene" id="stage-scene">
+            <div class="float-card float-card--tl" aria-hidden="true">
+              <div class="float-card__head">
+                <span class="float-card__title">Rust leafscan-cv</span>
+                <span class="float-card__tag">nshm</span>
+              </div>
+              <p class="float-card__desc">8×8 projective homography, book spread A/B split, and adaptive filters off the UI thread.</p>
+            </div>
+
+            <div class="stage__device" id="stage-device">
+              <div class="stage__viewport">
+                <img id="hero-shot" src="screenshots/02-home-light.png" alt="Leafscan Home workspace" width="780" height="1688" fetchpriority="high" />
+              </div>
+            </div>
+
+            <div class="float-card float-card--tr" aria-hidden="true">
+              <div class="float-card__head">
+                <span class="float-card__title">All 6 Platforms</span>
+                <span class="float-card__tag">12.4 MB APK</span>
+              </div>
+              <div class="mini-bars">
+                <span class="is-hi"><i style="--h:56%"></i><small>APK</small></span>
+                <span><i style="--h:42%"></i><small>IPA</small></span>
+                <span><i style="--h:92%"></i><small>DMG</small></span>
+                <span><i style="--h:48%"></i><small>EXE</small></span>
+                <span><i style="--h:50%"></i><small>DEB</small></span>
+                <span><i style="--h:36%"></i><small>WEB</small></span>
+              </div>
+            </div>
+
+            <div class="float-card float-card--bl" aria-hidden="true">
+              <div class="float-card__head">
+                <span class="float-card__title">Local-First Vault</span>
+                <span class="float-card__tag">Apache-2.0</span>
+              </div>
+              <p class="float-card__desc">Zero cloud uploads, zero watermarks, 0 KB initial OCR overhead.</p>
+              <div class="mini-progress"><i></i></div>
+            </div>
+          </div>
+
+          <!-- Signature Frosted Stage Controls -->
+          <div class="stage-controls">
+            <div class="stage-swatches" role="radiogroup" aria-label="Stage light color">
+              <button type="button" class="p-swatch" role="radio" aria-checked="true" data-preset-choice="emerald" aria-label="Emerald light"><i style="--sw:#1ec978"></i></button>
+              <button type="button" class="p-swatch" role="radio" aria-checked="false" data-preset-choice="neutral" aria-label="Neutral light"><i style="--sw:#a4adb0"></i></button>
+              <button type="button" class="p-swatch" role="radio" aria-checked="false" data-preset-choice="ocean" aria-label="Ocean light"><i style="--sw:#3894e8"></i></button>
+              <button type="button" class="p-swatch" role="radio" aria-checked="false" data-preset-choice="paper" aria-label="Paper light"><i style="--sw:#c8a873"></i></button>
+            </div>
+            <span class="stage-divider" aria-hidden="true"></span>
+            <div class="stage-tabs" role="tablist" aria-label="Preview screens">
+              <button type="button" class="stage-tab" role="tab" aria-selected="true" data-hero-view="home">Home</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-hero-view="scanner">Scanner</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-hero-view="book">Book A/B</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-hero-view="crop">4-Point Crop</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-hero-view="convert">Converter</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-hero-view="desktop">Desktop</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 1: Interactive Scan Filter Studio + Fanned Preset Deck -->
+    <section class="band reveal" id="studio">
+      <div class="column">
+        <div class="heading">
+          <h2>Tune the paper. Keep the ink.</h2>
+          <p>Every adaptive filter runs locally in Rust. Adjust optical sliders on the left, or pick any fanned preset card in the deck to inspect the live document output.</p>
+        </div>
+
+        <div class="panel panel--tokens">
+          <div class="knobs">
+            <div class="filter-pills" role="group" aria-label="Enhancement filter presets">
+              <button type="button" class="filter-pill" aria-pressed="true" data-filter-idx="0">Magic Color</button>
+              <button type="button" class="filter-pill" aria-pressed="false" data-filter-idx="1">B&amp;W Doc</button>
+              <button type="button" class="filter-pill" aria-pressed="false" data-filter-idx="2">Grayscale</button>
+              <button type="button" class="filter-pill" aria-pressed="false" data-filter-idx="3">Whiteboard</button>
+              <button type="button" class="filter-pill" aria-pressed="false" data-filter-idx="4">Original</button>
+            </div>
+
+            <div class="knobs__list">
+              <label class="knob">
+                <span class="knob__head"><span>Brightness</span><code data-readout="brightness">+4</code></span>
+                <input type="range" id="knob-brightness" min="-25" max="35" step="1" value="4" />
+              </label>
+              <label class="knob">
+                <span class="knob__head"><span>Contrast</span><code data-readout="contrast">+16</code></span>
+                <input type="range" id="knob-contrast" min="-20" max="60" step="1" value="16" />
+              </label>
+              <label class="knob">
+                <span class="knob__head"><span>Paper Whiten</span><code data-readout="whiten">12%</code></span>
+                <input type="range" id="knob-whiten" min="0" max="40" step="1" value="12" />
+              </label>
+            </div>
+
+            <pre class="code code--file"><code id="studio-json"></code></pre>
+          </div>
+
+          <div class="preview--tokens">
+            <div class="deck" role="group" aria-label="Filter preset deck">
+              <button type="button" class="deck__card" data-deck-idx="0" data-active="true">
+                <span class="deck__label"><span>Magic Color</span><small>DEFAULT</small></span>
+                <span class="deck__paper"><img src="screenshots/invoice-sheet.png" alt="Magic Color scanned document preview" loading="lazy" /></span>
+              </button>
+              <button type="button" class="deck__card" data-deck-idx="1">
+                <span class="deck__label"><span>B&amp;W Doc</span><small>CRISP INK</small></span>
+                <span class="deck__paper"><img src="screenshots/invoice-sheet.png" alt="Black and White scanned document preview" loading="lazy" /></span>
+              </button>
+              <button type="button" class="deck__card" data-deck-idx="2">
+                <span class="deck__label"><span>Grayscale</span><small>ARCHIVAL</small></span>
+                <span class="deck__paper"><img src="screenshots/invoice-sheet.png" alt="Grayscale scanned document preview" loading="lazy" /></span>
+              </button>
+              <button type="button" class="deck__card" data-deck-idx="3">
+                <span class="deck__label"><span>Whiteboard</span><small>CLEAN BG</small></span>
+                <span class="deck__paper"><img src="screenshots/invoice-sheet.png" alt="Whiteboard scanned document preview" loading="lazy" /></span>
+              </button>
+              <button type="button" class="deck__card" data-deck-idx="4">
+                <span class="deck__label"><span>Original</span><small>RAW SCAN</small></span>
+                <span class="deck__paper"><img src="screenshots/invoice-sheet.png" alt="Original scanned document preview" loading="lazy" /></span>
+              </button>
+            </div>
+            <span class="deck__hint">Click any card in the deck to bring its filter preset forward.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 2: Native Rust CV + Live Homography Split Panel -->
+    <section class="band reveal" id="engine">
+      <div class="column">
+        <div class="heading">
+          <h2>Write it once. Dewarp in native Rust.</h2>
+          <p>Native Shell renders crisp Liquid Glass views from TSX while <code>ext/leafscan-cv</code> runs 8×8 projective homography, Camera2 capture, and PDF 1.4 generation locally.</p>
+        </div>
+
+        <div class="panel panel--code">
+          <div class="panel__split">
+            <div class="pane pane--source">
+              <div class="pane__head">
+                <span class="pane__file">ext/leafscan-cv/src/cv.rs</span>
+                <span>Rust · nshm</span>
+              </div>
+              <pre class="code code--numbered"><code><span class="code__line"><span class="c-cmt">// Solve exact 8×8 projective homography H mapping</span></span>
+<span class="code__line"><span class="c-cmt">// output rectangle (w × h) → quad corners (TL, TR, BR, BL)</span></span>
+<span class="code__line"><span class="c-kw">pub fn</span> <span class="c-fn">dewarp_and_enhance</span><span class="c-punc">(</span></span>
+<span class="code__line">    <span class="c-prop">src</span><span class="c-punc">:</span> <span class="c-punc">&amp;</span><span class="c-ty">RgbaImage</span><span class="c-punc">,</span></span>
+<span class="code__line">    <span class="c-prop">corners</span><span class="c-punc">:</span> <span class="c-punc">[</span><span class="c-ty">Point</span><span class="c-punc">;</span> <span class="c-num">4</span><span class="c-punc">],</span></span>
+<span class="code__line">    <span class="c-prop">opts</span><span class="c-punc">:</span> <span class="c-punc">&amp;</span><span class="c-ty">EnhanceOptions</span><span class="c-punc">,</span></span>
+<span class="code__line"><span class="c-punc">)</span> <span class="c-punc">-&gt;</span> <span class="c-ty">Result</span><span class="c-punc">&lt;</span><span class="c-ty">RgbaImage</span><span class="c-punc">,</span> <span class="c-ty">String</span><span class="c-punc">&gt;</span> <span class="c-punc">{</span></span>
+<span class="code__line">    <span class="c-kw">let</span> <span class="c-punc">(</span>out_w<span class="c-punc">,</span> out_h<span class="c-punc">)</span> <span class="c-punc">=</span> <span class="c-fn">estimate_sheet_size</span><span class="c-punc">(</span>corners<span class="c-punc">);</span></span>
+<span class="code__line">    <span class="c-kw">let</span> h <span class="c-punc">=</span> <span class="c-fn">solve_homography</span><span class="c-punc">(</span>out_w<span class="c-punc">,</span> out_h<span class="c-punc">,</span> corners<span class="c-punc">)?;</span></span>
+<span class="code__line">    <span class="c-kw">let mut</span> dst <span class="c-punc">=</span> <span class="c-ty">RgbaImage</span><span class="c-punc">::</span><span class="c-fn">new</span><span class="c-punc">(</span>out_w<span class="c-punc">,</span> out_h<span class="c-punc">);</span></span>
+<span class="code__line"></span>
+<span class="code__line">    <span class="c-kw">for</span> y <span class="c-kw">in</span> <span class="c-num">0</span><span class="c-punc">..</span>out_h <span class="c-punc">{</span></span>
+<span class="code__line">        <span class="c-kw">for</span> x <span class="c-kw">in</span> <span class="c-num">0</span><span class="c-punc">..</span>out_w <span class="c-punc">{</span></span>
+<span class="code__line">            <span class="c-kw">let</span> <span class="c-punc">(</span>sx<span class="c-punc">,</span> sy<span class="c-punc">)</span> <span class="c-punc">=</span> <span class="c-fn">project</span><span class="c-punc">(&amp;</span>h<span class="c-punc">,</span> x <span class="c-kw">as</span> <span class="c-ty">f64</span><span class="c-punc">,</span> y <span class="c-kw">as</span> <span class="c-ty">f64</span><span class="c-punc">);</span></span>
+<span class="code__line">            <span class="c-kw">let</span> px <span class="c-punc">=</span> <span class="c-fn">sample_bilinear</span><span class="c-punc">(</span>src<span class="c-punc">,</span> sx<span class="c-punc">,</span> sy<span class="c-punc">);</span></span>
+<span class="code__line">            dst<span class="c-punc">.</span><span class="c-fn">put_pixel</span><span class="c-punc">(</span>x<span class="c-punc">,</span> y<span class="c-punc">,</span> <span class="c-fn">apply_filter</span><span class="c-punc">(</span>px<span class="c-punc">,</span> opts<span class="c-punc">));</span></span>
+<span class="code__line">        <span class="c-punc">}</span></span>
+<span class="code__line">    <span class="c-punc">}</span></span>
+<span class="code__line">    <span class="c-ty">Ok</span><span class="c-punc">(</span>dst<span class="c-punc">)</span></span>
+<span class="code__line"><span class="c-punc">}</span></span></code></pre>
+            </div>
+
+            <div class="pane pane--running">
+              <div class="pane__head">
+                <span>Live Output</span>
+                <div class="pane__toggle" role="group" aria-label="Homography stage">
+                  <button type="button" aria-pressed="true" data-homo-mode="crop">4-Point Crop</button>
+                  <button type="button" aria-pressed="false" data-homo-mode="enhanced">Dewarped</button>
+                </div>
+              </div>
+              <div class="preview--homography">
+                <div class="homography-frame">
+                  <img id="homography-img" src="screenshots/06b-crop-editor.png" alt="4-Point Perspective Crop Handles" loading="lazy" />
+                </div>
+                <div class="homography-meta">
+                  <span class="meta-chip"><i></i>816×1100px</span>
+                  <span class="meta-chip"><i></i>60.0 KB JPEG</span>
+                  <span class="meta-chip"><i></i>PDF 1.4 Native</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 3: All 15 Real App Screens Wall -->
+    <section class="band reveal" id="screens">
+      <div class="column">
+        <div class="heading">
+          <h2>15 screens. Zero clutter.</h2>
+          <p>Every capture comes directly from the shipping Leafscan build — Light Paper, Dark Studio, live camera modes, format converter, and adaptive desktop.</p>
+        </div>
+
+        <div class="kinds-bar" role="group" aria-label="Filter screens by area">
+          <button type="button" aria-pressed="true" data-kind-choice="">All <small>15</small></button>
+          <button type="button" aria-pressed="false" data-kind-choice="workspace">Workspace <small>6</small></button>
+          <button type="button" aria-pressed="false" data-kind-choice="scanner">Scanner &amp; Edit <small>5</small></button>
+          <button type="button" aria-pressed="false" data-kind-choice="tools">Import &amp; Convert <small>2</small></button>
+          <button type="button" aria-pressed="false" data-kind-choice="desktop">Desktop <small>2</small></button>
+        </div>
+
+        <ul class="screens-wall" id="screens-wall"></ul>
+      </div>
+    </section>
+
+    <!-- Band 4: All 6 Platforms Direct Download Matrix -->
+    <section class="band reveal" id="downloads">
+      <div class="column">
+        <div class="heading">
+          <h2>Six platforms. One release.</h2>
+          <p>Every GitHub tag builds Android, iOS, macOS, Windows, Linux, and Web in parallel with reproducible SHA-256 verification manifests.</p>
+        </div>
+
+        <div class="panel">
+          <div class="downloads-grid">
+            <article class="dl-card">
+              <div class="dl-card__top">
+                <div class="dl-card__head">
+                  <span class="dl-card__name">Android</span>
+                  <span class="dl-card__size">12.4 MB</span>
+                </div>
+                <p class="dl-card__desc">arm64-v8a APK with native Camera2 TextureView viewfinder and Rust CV.</p>
+              </div>
+              <div class="dl-card__links">
+                <a class="dl-btn dl-btn--primary" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-android-arm64.apk">Download .apk</a>
+              </div>
+            </article>
+
+            <article class="dl-card">
+              <div class="dl-card__top">
+                <div class="dl-card__head">
+                  <span class="dl-card__name">macOS</span>
+                  <span class="dl-card__size">22.4 MB</span>
+                </div>
+                <p class="dl-card__desc">Universal Apple Silicon + Intel native bundle with Liquid Glass sidebar rail.</p>
+              </div>
+              <div class="dl-card__links">
+                <a class="dl-btn dl-btn--primary" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-macos-universal.dmg">Download .dmg</a>
+                <a class="dl-btn" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-macos-universal.zip">.zip</a>
+              </div>
+            </article>
+
+            <article class="dl-card">
+              <div class="dl-card__top">
+                <div class="dl-card__head">
+                  <span class="dl-card__name">Windows</span>
+                  <span class="dl-card__size">10.7 MB</span>
+                </div>
+                <p class="dl-card__desc">x86_64 Inno Setup installer, MSIX package, and portable zero-install ZIP.</p>
+              </div>
+              <div class="dl-card__links">
+                <a class="dl-btn dl-btn--primary" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-windows-x86_64-setup.exe">setup.exe</a>
+                <a class="dl-btn" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-windows-x86_64.msix">.msix</a>
+                <a class="dl-btn" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-windows-x86_64.zip">.zip</a>
+              </div>
+            </article>
+
+            <article class="dl-card">
+              <div class="dl-card__top">
+                <div class="dl-card__head">
+                  <span class="dl-card__name">Linux</span>
+                  <span class="dl-card__size">11.2 MB</span>
+                </div>
+                <p class="dl-card__desc">Native x86_64 packages for Debian/Ubuntu, Fedora/RHEL, and standalone tarballs.</p>
+              </div>
+              <div class="dl-card__links">
+                <a class="dl-btn dl-btn--primary" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-linux-amd64.deb">.deb</a>
+                <a class="dl-btn" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-linux-amd64.rpm">.rpm</a>
+                <a class="dl-btn" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-linux-amd64.tar.gz">.tar.gz</a>
+              </div>
+            </article>
+
+            <article class="dl-card">
+              <div class="dl-card__top">
+                <div class="dl-card__head">
+                  <span class="dl-card__name">iOS</span>
+                  <span class="dl-card__size">9.2 MB</span>
+                </div>
+                <p class="dl-card__desc">Sideloadable unsigned IPA and Xcode iOS Simulator archive with native Rust CV.</p>
+              </div>
+              <div class="dl-card__links">
+                <a class="dl-btn dl-btn--primary" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-ios-unsigned.ipa">.ipa</a>
+                <a class="dl-btn" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-ios-simulator.app.zip">Simulator</a>
+              </div>
+            </article>
+
+            <article class="dl-card">
+              <div class="dl-card__top">
+                <div class="dl-card__head">
+                  <span class="dl-card__name">Web</span>
+                  <span class="dl-card__size">7.8 MB</span>
+                </div>
+                <p class="dl-card__desc">Self-hostable static bundle with WebRTC camera viewfinder and on-demand WASM OCR.</p>
+              </div>
+              <div class="dl-card__links">
+                <a class="dl-btn dl-btn--primary" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-web.tar.gz">.tar.gz</a>
+                <a class="dl-btn" href="https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-web.zip">.zip</a>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="verify-strip">
+          <div class="install">
+            <span class="install__label">SHA256</span>
+            <code class="install__text">curl -fsSLO https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/SHA256SUMS.txt &amp;&amp; sha256sum -c --ignore-missing SHA256SUMS.txt</code>
+            <button type="button" class="install__copy" data-copy="curl -fsSLO https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt" aria-label="Copy SHA-256 verification command">
+              <span class="when-idle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </span>
+              <span class="when-done">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+            </button>
+          </div>
+          <a class="verify-strip__link" href="https://github.com/onyedikachi-david/leafscan/releases/tag/v1.0.0" target="_blank" rel="noopener">
+            View full v1.0.0 release notes on GitHub →
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Accessible Screenshot Lightbox (<dialog closedby="any">) -->
+  <dialog class="lightbox" id="lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox__inner">
+      <div class="lightbox__head">
+        <div>
+          <span class="lightbox__title" id="lightbox-title">Screen</span>
+          <span class="lightbox__sub" id="lightbox-sub"></span>
+        </div>
+        <div class="lightbox__actions">
+          <button type="button" class="icon-button" id="lightbox-prev" aria-label="Previous screenshot">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" class="icon-button" id="lightbox-next" aria-label="Next screenshot">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button type="button" class="icon-button" id="lightbox-close" aria-label="Close lightbox">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="lightbox__body">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="column site-footer__row">
+      <div class="site-footer__about">
+        <div class="site-footer__brand">
+          <span class="brand__mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 28 28" fill="none">
+              <path d="M21 7C13.6 7 8.4 11 7.6 18C7.5 19.2 8.4 20.1 9.6 20C16.6 19.2 21 14.4 21 7Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M8.2 19.8L15.6 12.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>Leafscan</span>
+        </div>
+        <p>Open-source, local-first document scanner and PDF studio built with Native Shell and Rust.</p>
+        <p>Licensed under Apache-2.0. Zero cloud tracking, zero watermarks, zero lock-in.</p>
+      </div>
+      <nav class="site-footer__links" aria-label="Footer">
+        <a href="#studio">Filter Studio</a>
+        <a href="#engine">Rust CV Engine</a>
+        <a href="#screens">All 15 Screens</a>
+        <a href="#downloads">Downloads</a>
+        <a href="https://github.com/onyedikachi-david/leafscan" target="_blank" rel="noopener">Source code</a>
+        <a href="https://github.com/onyedikachi-david/leafscan/issues" target="_blank" rel="noopener">Report an issue</a>
+        <a href="https://nsh.dev/" target="_blank" rel="noopener">Native Shell</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

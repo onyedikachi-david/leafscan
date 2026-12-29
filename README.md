@@ -1,21 +1,133 @@
+<div align="center">
+
 # Leafscan
 
-**Leafscan** is an open-source, privacy-first alternative to CamScanner built with [Native Shell (`nsh`)](https://nsh.dev/) and Rust.
+**Open-source, local-first document scanner & PDF studio built with [Native Shell (`nsh`)](https://nsh.dev/) and Rust.**
 
-Zero ads, zero forced watermarks, zero paywalls — 100% local document scanning, 4-point projective homography dewarp, adaptive image enhancement, handwritten signing, and pure PDF 1.4 generation from one cross-platform codebase.
+Zero ads · Zero forced watermarks · Zero paywalls · 100% on-device computer vision.
+
+[Website](https://onyedikachi-david.github.io/leafscan/) · [Download v1.0.0](https://github.com/onyedikachi-david/leafscan/releases/tag/v1.0.0) · [Quick Start](#quick-start) · [Architecture](#project-structure)
+
+</div>
+
+---
+
+## Screenshots
+
+### Core Workspace (Mobile — Light & Dark)
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/01-onboarding.png" alt="Leafscan Onboarding" width="240" /><br />
+      <sub><b>Onboarding</b> — Drafting-grid intro</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/02-home-light.png" alt="Leafscan Home Light" width="240" /><br />
+      <sub><b>Home (Light Paper)</b> — Quick tools &amp; Recents</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/03-home-dark.png" alt="Leafscan Home Dark" width="240" /><br />
+      <sub><b>Home (Dark Studio)</b> — Liquid Glass dock</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/10-files-dark.png" alt="Leafscan Files Vault Dark" width="240" /><br />
+      <sub><b>Files Vault</b> — Folders, grid/list &amp; batch merge</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/11-tools-light.png" alt="Leafscan Tools Hub" width="240" /><br />
+      <sub><b>Tools Hub</b> — Scan, Import, Convert &amp; Edit</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/12-settings-dark.png" alt="Leafscan Settings Dark" width="240" /><br />
+      <sub><b>Me &amp; Preferences</b> — Filters, PDF defaults &amp; backup</sub>
+    </td>
+  </tr>
+</table>
+
+### Live Scanner, Perspective Dewarp & Document Studio
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/04-scanner-docs.png" alt="CamScanner Viewfinder Docs Mode" width="240" /><br />
+      <sub><b>Live Viewfinder (Docs)</b> — Single &amp; Batch modes</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/05-scanner-book.png" alt="CamScanner Viewfinder Book Split" width="240" /><br />
+      <sub><b>Book Mode (A / B Split)</b> — Automatic spread splitter</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/06b-crop-editor.png" alt="4-Point Perspective Crop Editor" width="240" /><br />
+      <sub><b>4-Point Perspective Crop</b> — Rust homography handles</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/06-scan-editor.png" alt="Enhance and Filter Studio" width="240" /><br />
+      <sub><b>Enhance &amp; Filter</b> — Magic Color, B&amp;W, Grayscale</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/07-document-viewer.png" alt="Document Viewer" width="240" /><br />
+      <sub><b>Document Viewer</b> — Sign, Watermark, OCR &amp; PDF</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/08-import-files.png" alt="Import Files Screen" width="240" /><br />
+      <sub><b>Import Files</b> — File manager, Gallery, Drives &amp; Vault</sub>
+    </td>
+  </tr>
+</table>
+
+### Format Converter & Desktop Workspace
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/09-convert-excel.png" alt="Format Converter To Excel" width="240" /><br />
+      <sub><b>Format Converter</b> — Word, Excel, PDF, JPG, Long Image, TXT</sub>
+    </td>
+    <td align="center" width="67%">
+      <img src="docs/screenshots/13-desktop-light.png" alt="Leafscan Desktop Light" width="480" /><br />
+      <sub><b>Desktop (Light Paper)</b> — Floating Liquid Glass sidebar rail</sub><br /><br />
+      <img src="docs/screenshots/14-desktop-dark.png" alt="Leafscan Desktop Dark" width="480" /><br />
+      <sub><b>Desktop (Dark Studio)</b> — Adaptive macOS / Windows / Linux layout</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Downloads (All 6 Platforms)
+
+Prebuilt release binaries for every platform are published automatically with `SHA256SUMS.txt` on [GitHub Releases](https://github.com/onyedikachi-david/leafscan/releases/tag/v1.0.0):
+
+| Platform | Package | Direct Link |
+| :--- | :--- | :--- |
+| **Android** | `arm64-v8a` APK (~12.4 MB) | [leafscan-1.0.0-android-arm64.apk](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-android-arm64.apk) |
+| **iOS** | Unsigned IPA / Simulator `.app.zip` | [leafscan-1.0.0-ios-unsigned.ipa](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-ios-unsigned.ipa) · [Simulator](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-ios-simulator.app.zip) |
+| **macOS** | Universal (`arm64` + `x86_64`) DMG / ZIP | [leafscan-1.0.0-macos-universal.dmg](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-macos-universal.dmg) · [ZIP](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-macos-universal.zip) |
+| **Windows** | Installer (`x86_64`) / MSIX / Portable ZIP | [setup.exe](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-windows-x86_64-setup.exe) · [MSIX](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-windows-x86_64.msix) · [ZIP](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-windows-x86_64.zip) |
+| **Linux** | `x86_64` `.deb` / `.rpm` / `.tar.gz` | [.deb](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-linux-amd64.deb) · [.rpm](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-linux-amd64.rpm) · [.tar.gz](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-linux-amd64.tar.gz) |
+| **Web** | Self-hostable static bundle | [.tar.gz](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-web.tar.gz) · [.zip](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/leafscan-1.0.0-web.zip) |
+| **Checksums** | SHA-256 verification manifest | [SHA256SUMS.txt](https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/SHA256SUMS.txt) |
+
+---
 
 ## Highlights
 
-- **Clean Neutral Liquid Glass UI**: Built with NSH's native `glassEffect`, optical `backdropFilter`, and crisp hairline specular rims over a quiet neutral studio canvas (Light & Dark modes) — zero noisy gradients.
-- **No Login · Creative Interactive Onboarding**: Zero accounts, zero sign-in walls, zero tracking. First launch opens a 3-step interactive onboarding flow (drafting-grid optical scanner preview, live filter preset picker, Light/Dark & page-size selector).
-- **Zero-Bloat Hybrid On-Device OCR**: Adds **0 KB** to initial app size — lazy-loads `tesseract.js` WASM + language data on first OCR tap (cached locally) on Web, and invokes OS-native OCR (`LeafscanCv.recognizeText`) on native targets.
-- **4-Tab Mobile & Desktop Workspace**: `Home`, `Files` (folders, filters, grid/list view, multi-select batch Merge/Delete), `Tools` (Scan, Import, Convert, Edit, Utilities), and `Me` (atmosphere switcher, Replay Intro, scan defaults, signature manager, local JSON backup).
+- **Clean Neutral Liquid Glass UI**: Built with NSH's native `glassEffect`, optical `backdropFilter`, and crisp hairline specular rims over a quiet neutral studio canvas (Light Paper & Dark Studio).
+- **Native Live Camera & Multi-Mode Viewfinder**: Android Camera2 `TextureView` native component (`ext/leafscan-cv/android/`) + WebRTC live preview with `Docs` (Single/Batch), `Book` (A/B spread auto-split), `ID Card` (Front/Back A4 composer), `Whiteboard`, `Extract Text`, `Scan Code`, and `Formula` modes.
 - **Native Rust Computer Vision (`ext/leafscan-cv/`)**: Pure-Rust `nshm` crate linked natively on iOS, Android, macOS, Linux, and Windows (`nsh-core` + `image`), running off the UI thread via `blocking(...)`:
   - Exact 8×8 projective homography solver & bilinear perspective dewarp
-  - Automatic paper-corner edge detection
+  - Automatic paper-corner edge detection & book spread A/B splitting
   - Adaptive document filters (`Original`, `Magic Color`, `B&W Doc`, `Grayscale`, `Lighten`, `Whiteboard`) + brightness/contrast/rotation
   - Vector ink signature compositing, Smart Erase white-out boxes, A4 ID Card 2-in-1 composer, and vertical long-image stitching
-- **Pure PDF 1.4 Binary Engine (`src/engine/pdf.ts`)**: Generates multi-page A4/Letter/Fit PDFs natively with zero third-party dependencies, plus **Merge PDFs**, **Extract Pages**, **Reorder Pages**, **Compress PDF**, and **PIN Lock**.
+- **Zero-Bloat Hybrid On-Device OCR**: Adds **0 KB** to initial app size — lazy-loads `tesseract.js` WASM + language data on first OCR tap (cached locally) on Web, and invokes OS-native OCR (`LeafscanCv.recognizeText`) on native targets.
+- **Pure PDF 1.4 Binary Engine (`src/engine/pdf.ts`)**: Generates multi-page A4/Letter/Fit PDFs natively with zero third-party dependencies, plus **Merge PDFs**, **Extract Pages**, **Reorder Pages**, **Compress PDF**, **PIN Lock**, and dedicated **Format Converter** (`To Word`, `To Excel`, `To PDF`, `To JPG`, `Long Image`, `To TXT`).
+
+---
 
 ## Quick Start
 
@@ -25,9 +137,12 @@ Install [Native Shell (`nsh`)](https://nsh.dev/docs/installation):
 curl -fsSL https://nsh.dev/install.sh | sh
 ```
 
-Run and test Leafscan:
+Clone, run, and test Leafscan:
 
 ```sh
+git clone https://github.com/onyedikachi-david/leafscan.git
+cd leafscan
+
 # Run in browser (Web target)
 nsh run --target web
 
@@ -62,13 +177,8 @@ nsh package --target windows   # Windows native bundle (.zip, setup.exe, .msix)
 GitHub Actions workflows live in `.github/workflows/`:
 
 - **CI (`.github/workflows/ci.yml`)**: Runs on every push to `main` and pull request — executes `cargo test` and `cargo clippy -- -D warnings` for `ext/leafscan-cv`, `nsh check`, and a Web bundle build.
-- **Release All Platforms (`.github/workflows/release.yml`)**: Triggered by pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`) or manually via **Actions → Release All Platforms → Run workflow**. Builds all 6 targets in parallel and publishes a GitHub Release with `SHA256SUMS.txt`:
-  - **Web**: `.tar.gz` and `.zip` static bundles
-  - **Android**: `arm64-v8a` `.apk` (~12.8 MB), plus multi-ABI Play-ready `.aab` when keystore secrets are configured
-  - **iOS**: iOS Simulator `.app.zip` + signed `.ipa` (or sideloadable `ios-unsigned.ipa` when Apple signing secrets are not set)
-  - **macOS**: Universal (`arm64` + `x86_64`) `.dmg` and `.zip` (ad-hoc signed by default; Developer ID signed & notarized when Apple secrets are set)
-  - **Linux (`x86_64`)**: `.deb`, `.rpm`, and `.tar.gz`
-  - **Windows (`x86_64`)**: Inno Setup `-setup.exe`, portable `.zip`, and `.msix`
+- **Release All Platforms (`.github/workflows/release.yml`)**: Triggered by pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`) or manually via **Actions → Release All Platforms → Run workflow**. Uses a dual-pool Apple builder (primary `macos-15-intel` with automatic `macos-14` ARM64 fallback) so all 6 targets publish cleanly alongside `SHA256SUMS.txt`.
+- **Website (`.github/workflows/pages.yml`)**: Automatically deploys `website/` to GitHub Pages on every push to `main`.
 
 ### Optional Signing Secrets
 
@@ -80,16 +190,17 @@ Releases work out of the box with zero secrets. To enable production code signin
 
 ## Project Structure
 
-- `App.tsx` — Responsive root shell (mobile bottom tabs + camera FAB, desktop sidebar rail, file-drop import, modal host)
+- `App.tsx` — Responsive root shell (mobile bottom tabs + camera FAB, desktop sidebar rail, hardware Back handler, bottom toast, modal host)
 - `nsh.json` & `theme.json` — App manifest, `leafscan-cv` nshm wiring, and Light Paper / Dark Studio semantic design tokens
-- `ext/leafscan-cv/` — Native Rust `nshm` computer-vision crate (`cv.rs` + `lib.rs` `#[native_module("leafscan-cv")]`)
-- `host.js` — Web host computer-vision & file-picker bridge
+- `ext/leafscan-cv/` — Native Rust `nshm` computer-vision crate (`cv.rs`, `camera_android.rs`, `android/` Camera2 `TextureView` Java plugin)
+- `host.js` — Web host computer-vision, WebRTC camera & file-picker bridge
 - `src/engine/pdf.ts` — Pure TypeScript PDF 1.4 binary writer and Word/CSV/Text exporters
 - `src/engine/bridge.ts` — Unified CV/PDF bridge routing native targets to Rust `leafscan-cv` and Web to `host.js`
-- `src/store.ts` — Reactive signal store with persistent `Storage`
+- `src/store.ts` — Reactive signal store with multi-level back stack & persistent `Storage`
 - `src/pages/` — `HomePage.tsx`, `FilesPage.tsx`, `ToolsPage.tsx`, `SettingsPage.tsx`
-- `src/components/` — `DocumentViewer.tsx`, `ScanEditorModal.tsx`, `SignatureModal.tsx`, `ToolModals.tsx`, `DocumentCard.tsx`
+- `src/components/` — `ScannerCameraScreen.tsx`, `ImportFilesScreen.tsx`, `ConvertScreen.tsx`, `DocumentViewer.tsx`, `ScanEditorModal.tsx`, `SignatureModal.tsx`, `ToolModals.tsx`, `DocumentCard.tsx`
 - `src/ui/` — `Icons.tsx` (native `Canvas`/`Path2D` icons) and `Primitives.tsx`
+- `website/` — Static marketing website inspired by [ui.nsh.dev](https://ui.nsh.dev/), deployed to GitHub Pages
 
 ## License
 
