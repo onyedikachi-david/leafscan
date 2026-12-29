@@ -53,9 +53,30 @@ nsh package --target web       # Static site in .nsh/out/Leafscan/
 nsh package --target ios       # iOS .app / .ipa (with native Rust leafscan-cv)
 nsh package --target android   # Android .apk / .aab (with native Rust leafscan-cv)
 nsh package --target macos     # macOS .app
-nsh package --target linux     # Linux native bundle
-nsh package --target windows   # Windows native bundle
+nsh package --target linux     # Linux native bundle (.tar.gz, .deb, .rpm)
+nsh package --target windows   # Windows native bundle (.zip, setup.exe, .msix)
 ```
+
+## CI & Multi-Platform Releases
+
+GitHub Actions workflows live in `.github/workflows/`:
+
+- **CI (`.github/workflows/ci.yml`)**: Runs on every push to `main` and pull request — executes `cargo test` and `cargo clippy -- -D warnings` for `ext/leafscan-cv`, `nsh check`, and a Web bundle build.
+- **Release All Platforms (`.github/workflows/release.yml`)**: Triggered by pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`) or manually via **Actions → Release All Platforms → Run workflow**. Builds all 6 targets in parallel and publishes a GitHub Release with `SHA256SUMS.txt`:
+  - **Web**: `.tar.gz` and `.zip` static bundles
+  - **Android**: universal `.apk` (`arm64-v8a` + `armeabi-v7a`), plus Play-ready `.aab` when keystore secrets are configured
+  - **iOS**: iOS Simulator `.app.zip` + signed `.ipa` (or sideloadable `ios-unsigned.ipa` when Apple signing secrets are not set)
+  - **macOS**: Universal (`arm64` + `x86_64`) `.dmg` and `.zip` (ad-hoc signed by default; Developer ID signed & notarized when Apple secrets are set)
+  - **Linux (`x86_64`)**: `.deb`, `.rpm`, and `.tar.gz`
+  - **Windows (`x86_64`)**: Inno Setup `-setup.exe`, portable `.zip`, and `.msix`
+
+### Optional Signing Secrets
+
+Releases work out of the box with zero secrets. To enable production code signing / notarization, add any of these repository secrets:
+
+- **Android**: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`
+- **iOS**: `IOS_CERT_BASE64`, `IOS_CERT_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, `IOS_SIGN_IDENTITY`
+- **macOS**: `MACOS_CERT_BASE64`, `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDENTITY`, plus optional notarization secrets `APPLE_NOTARY_KEY_BASE64`, `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`
 
 ## Project Structure
 

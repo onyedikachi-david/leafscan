@@ -168,8 +168,8 @@ pub fn solve_linear_8(a: &[[f64; 8]; 8], b: &[f64; 8]) -> Option<[f64; 8]> {
         if div.abs() < 1e-10 {
             return None;
         }
-        for j in col..=8 {
-            m[col][j] /= div;
+        for v in &mut m[col][col..=8] {
+            *v /= div;
         }
         for r in 0..8 {
             if r == col {
@@ -469,14 +469,15 @@ pub fn apply_filter(img: &mut RgbImage, filter: &str, brightness: f64, contrast:
 
 fn parse_hex_color(hex: &str) -> Rgb<u8> {
     let clean = hex.trim().trim_start_matches('#');
-    if clean.len() == 6 {
-        if let (Ok(r), Ok(g), Ok(b)) = (
-            u8::from_str_radix(&clean[0..2], 16),
-            u8::from_str_radix(&clean[2..4], 16),
-            u8::from_str_radix(&clean[4..6], 16),
-        ) {
-            return Rgb([r, g, b]);
-        }
+    if clean.len() != 6 {
+        return Rgb([15, 23, 42]);
+    }
+    if let (Ok(r), Ok(g), Ok(b)) = (
+        u8::from_str_radix(&clean[0..2], 16),
+        u8::from_str_radix(&clean[2..4], 16),
+        u8::from_str_radix(&clean[4..6], 16),
+    ) {
+        return Rgb([r, g, b]);
     }
     Rgb([15, 23, 42])
 }

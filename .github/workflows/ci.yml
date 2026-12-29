@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NSH_VERSION: "v0.11.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-cv:
+    name: Rust CV (test & clippy)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path ext/leafscan-cv/Cargo.toml
+
+      - name: Run Clippy
+        run: cargo clippy --manifest-path ext/leafscan-cv/Cargo.toml --all-targets -- -D warnings
+
+  check-and-web:
+    name: NSH Check & Web Package
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Install NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+          components: web
+
+      - name: Type-check TSX and native Rust module bindings
+        run: nsh check
+
+      - name: Package Web static bundle
+        run: nsh package --target web --out dist/web
+
+      - name: Upload Web preview bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: leafscan-web-preview
+          path: dist/web/Leafscan
+          retention-days: 7

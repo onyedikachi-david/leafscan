@@ -1,0 +1,612 @@
+name: Release All Platforms
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (defaults to nsh.json version)"
+        required: false
+        type: string
+      prerelease:
+        description: "Mark GitHub Release as a prerelease"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  NSH_VERSION: "v0.11.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: Prepare & Verify Release
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      build: ${{ steps.meta.outputs.build }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(jq -r '.version' nsh.json)"
+          fi
+          VERSION="${VERSION#v}"
+          TAG="v${VERSION}"
+          BUILD="${GITHUB_RUN_NUMBER}"
+
+          IS_PRE="false"
+          if [ "${{ inputs.prerelease }}" = "true" ] || [[ "${VERSION}" == *-* ]]; then
+            IS_PRE="true"
+          fi
+
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "build=${BUILD}" >> "${GITHUB_OUTPUT}"
+          echo "is_prerelease=${IS_PRE}" >> "${GITHUB_OUTPUT}"
+          echo "Preparing Leafscan ${TAG} (build ${BUILD}, prerelease=${IS_PRE})"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Install NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+
+      - name: Verify Rust CV tests & lints
+        run: |
+          cargo test --manifest-path ext/leafscan-cv/Cargo.toml
+          cargo clippy --manifest-path ext/leafscan-cv/Cargo.toml --all-targets -- -D warnings
+
+      - name: Verify NSH TypeScript & bindings
+        run: nsh check
+
+  build-web:
+    name: Build Web
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install NSH (Web runtime)
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+          components: web
+
+      - name: Package Web static site
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          BUILD="${{ needs.prepare.outputs.build }}"
+          nsh package --target web --app-version "${VERSION}" --build "${BUILD}" --out dist/web
+          mkdir -p release
+          tar -czf "release/leafscan-${VERSION}-web.tar.gz" -C dist/web Leafscan
+          (cd dist/web && zip -qr "../../release/leafscan-${VERSION}-web.zip" Leafscan)
+          ls -lh release/
+
+      - name: Upload Web release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: release/*
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux (x86_64)
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux GTK 4 & WebKitGTK 6.0 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-4-dev \
+            libwebkitgtk-6.0-dev \
+            clang \
+            pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Install NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+
+      - name: Package Linux (.tar.gz, .deb, .rpm)
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          BUILD="${{ needs.prepare.outputs.build }}"
+          nsh package --target linux --format deb --app-version "${VERSION}" --build "${BUILD}" --out dist/linux
+          nsh package --target linux --format rpm --app-version "${VERSION}" --build "${BUILD}" --out dist/linux
+
+          mkdir -p release
+          cp dist/linux/Leafscan.tar.gz "release/leafscan-${VERSION}-linux-x86_64.tar.gz"
+          DEB_FILE="$(ls dist/linux/*.deb | head -n 1)"
+          RPM_FILE="$(ls dist/linux/*.rpm | head -n 1)"
+          cp "${DEB_FILE}" "release/leafscan-${VERSION}-linux-amd64.deb"
+          cp "${RPM_FILE}" "release/leafscan-${VERSION}-linux-x86_64.rpm"
+          ls -lh release/
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: release/*
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS (Universal)
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (arm64 + x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Install NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+
+      - name: Configure optional Apple signing keychain
+        id: signing
+        env:
+          MACOS_CERT_BASE64: ${{ secrets.MACOS_CERT_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${MACOS_CERT_BASE64}" ] && [ -n "${MACOS_SIGN_IDENTITY}" ]; then
+            KEYCHAIN_PATH="${RUNNER_TEMP}/macos-signing.keychain-db"
+            KEYCHAIN_PASS="$(openssl rand -hex 24)"
+            CERT_PATH="${RUNNER_TEMP}/macos-cert.p12"
+            echo "${MACOS_CERT_BASE64}" | base64 --decode > "${CERT_PATH}"
+
+            security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+            security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security import "${CERT_PATH}" -P "${MACOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
+            security list-keychain -d user -s "${KEYCHAIN_PATH}" login.keychain-db
+            security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+
+            echo "signed=true" >> "${GITHUB_OUTPUT}"
+            echo "keychain=${KEYCHAIN_PATH}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            echo "No macOS signing certificate secrets set; building ad-hoc signed universal app."
+          fi
+
+      - name: Package macOS Universal (.zip & .dmg)
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          BUILD="${{ needs.prepare.outputs.build }}"
+
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            SIGN_ID="${MACOS_SIGN_IDENTITY}"
+          else
+            SIGN_ID="-"
+          fi
+
+          nsh package --target macos --arch universal \
+            --sign "${SIGN_ID}" \
+            --app-version "${VERSION}" \
+            --build "${BUILD}" \
+            --out dist/macos
+
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ] && [ -n "${APPLE_NOTARY_KEY_BASE64}" ] && [ -n "${APPLE_NOTARY_KEY_ID}" ] && [ -n "${APPLE_NOTARY_ISSUER_ID}" ]; then
+            NOTARY_KEY="${RUNNER_TEMP}/AuthKey.p8"
+            echo "${APPLE_NOTARY_KEY_BASE64}" | base64 --decode > "${NOTARY_KEY}"
+            ditto -c -k --keepParent dist/macos/Leafscan.app "${RUNNER_TEMP}/Leafscan-notarize.zip"
+            xcrun notarytool submit "${RUNNER_TEMP}/Leafscan-notarize.zip" \
+              --key "${NOTARY_KEY}" \
+              --key-id "${APPLE_NOTARY_KEY_ID}" \
+              --issuer "${APPLE_NOTARY_ISSUER_ID}" \
+              --wait
+            xcrun stapler staple dist/macos/Leafscan.app
+            rm -f "${NOTARY_KEY}" "${RUNNER_TEMP}/Leafscan-notarize.zip"
+          fi
+
+          mkdir -p release
+          ditto -c -k --keepParent dist/macos/Leafscan.app "release/leafscan-${VERSION}-macos-universal.zip"
+
+          DMG_STAGE="${RUNNER_TEMP}/dmg-stage"
+          rm -rf "${DMG_STAGE}"
+          mkdir -p "${DMG_STAGE}"
+          cp -R dist/macos/Leafscan.app "${DMG_STAGE}/"
+          ln -s /Applications "${DMG_STAGE}/Applications"
+          hdiutil create \
+            -volname "Leafscan ${VERSION}" \
+            -srcfolder "${DMG_STAGE}" \
+            -ov -format UDZO \
+            "release/leafscan-${VERSION}-macos-universal.dmg"
+          ls -lh release/
+
+      - name: Clean up temporary macOS keychain
+        if: always() && steps.signing.outputs.signed == 'true'
+        run: |
+          security delete-keychain "${{ steps.signing.outputs.keychain }}" || true
+          rm -f "${RUNNER_TEMP}/macos-cert.p12"
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: release/*
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (x86_64)
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Install Inno Setup 6 (for per-user setup.exe)
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $isccDirs = @(
+            "C:\Program Files (x86)\Inno Setup 6",
+            "C:\Program Files\Inno Setup 6",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6"
+          )
+          foreach ($dir in $isccDirs) {
+            if (Test-Path "$dir\ISCC.exe") {
+              echo $dir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+              break
+            }
+          }
+          if (Test-Path "C:\Program Files\LLVM\bin") {
+            echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          }
+
+      - name: Install NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+
+      - name: Package Windows (.zip, setup.exe, .msix)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $VERSION = "${{ needs.prepare.outputs.version }}"
+          $BUILD = "${{ needs.prepare.outputs.build }}"
+
+          nsh package --target windows --app-version "$VERSION" --build "$BUILD" --out dist\windows
+          nsh package --target windows --format msix --app-version "$VERSION" --build "$BUILD" --out dist\windows
+
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Copy-Item "dist\windows\Leafscan.zip" "release\leafscan-$VERSION-windows-x86_64.zip"
+          if (Test-Path "dist\windows\Leafscan-setup.exe") {
+            Copy-Item "dist\windows\Leafscan-setup.exe" "release\leafscan-$VERSION-windows-x86_64-setup.exe"
+          }
+          if (Test-Path "dist\windows\Leafscan.msix") {
+            Copy-Item "dist\windows\Leafscan.msix" "release\leafscan-$VERSION-windows-x86_64.msix"
+          }
+          Get-ChildItem release
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release/*
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android (APK & AAB)
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 36, Build Tools & NDK
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;35.0.1" "platform-tools"
+          if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ] && [ -d "${ANDROID_NDK_LATEST_HOME}" ]; then
+            echo "Using preinstalled Android NDK: ${ANDROID_NDK_LATEST_HOME}"
+            echo "ANDROID_NDK_HOME=${ANDROID_NDK_LATEST_HOME}" >> "${GITHUB_ENV}"
+          elif [ -n "${ANDROID_NDK_HOME:-}" ] && [ -d "${ANDROID_NDK_HOME}" ]; then
+            echo "Using preinstalled Android NDK: ${ANDROID_NDK_HOME}"
+          else
+            sdkmanager "ndk;27.2.12479018"
+            echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Install Rust toolchain (Android ABIs)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Install NSH (Android runtime)
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+          components: android
+
+      - name: Package Android (.apk and optional release .aab)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          NSH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          BUILD="${{ needs.prepare.outputs.build }}"
+          mkdir -p release
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ] && [ -n "${NSH_KEYSTORE_PASSWORD}" ] && [ -n "${ANDROID_KEY_ALIAS}" ]; then
+            KEYSTORE_PATH="${RUNNER_TEMP}/release.jks"
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_PATH}"
+
+            nsh package --target android --format apk \
+              --keystore "${KEYSTORE_PATH}" \
+              --key-alias "${ANDROID_KEY_ALIAS}" \
+              --app-version "${VERSION}" \
+              --build "${BUILD}" \
+              --out dist/android
+
+            nsh package --target android --format aab \
+              --keystore "${KEYSTORE_PATH}" \
+              --key-alias "${ANDROID_KEY_ALIAS}" \
+              --app-version "${VERSION}" \
+              --build "${BUILD}" \
+              --out dist/android
+
+            cp dist/android/Leafscan.apk "release/leafscan-${VERSION}-android-universal.apk"
+            cp dist/android/Leafscan.aab "release/leafscan-${VERSION}-android.aab"
+          else
+            echo "No Android keystore secrets set; building debug-signed sideloadable APK."
+            nsh package --target android --format apk \
+              --app-version "${VERSION}" \
+              --build "${BUILD}" \
+              --out dist/android
+            cp dist/android/Leafscan.apk "release/leafscan-${VERSION}-android-universal.apk"
+          fi
+          ls -lh release/
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.jks"
+
+      - name: Upload Android release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: release/*
+          if-no-files-found: error
+
+  build-ios:
+    name: Build iOS (IPA & Simulator)
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (iOS arm64 & simulator)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ext/leafscan-cv
+
+      - name: Install NSH (iOS runtime)
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+          components: ios
+
+      - name: Configure optional iOS signing keychain & profile
+        id: signing
+        env:
+          IOS_CERT_BASE64: ${{ secrets.IOS_CERT_BASE64 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${IOS_CERT_BASE64}" ] && [ -n "${IOS_PROVISIONING_PROFILE_BASE64}" ] && [ -n "${IOS_SIGN_IDENTITY}" ]; then
+            KEYCHAIN_PATH="${RUNNER_TEMP}/ios-signing.keychain-db"
+            KEYCHAIN_PASS="$(openssl rand -hex 24)"
+            CERT_PATH="${RUNNER_TEMP}/ios-cert.p12"
+            PROFILE_PATH="${RUNNER_TEMP}/ios.mobileprovision"
+
+            echo "${IOS_CERT_BASE64}" | base64 --decode > "${CERT_PATH}"
+            echo "${IOS_PROVISIONING_PROFILE_BASE64}" | base64 --decode > "${PROFILE_PATH}"
+
+            security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+            security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security import "${CERT_PATH}" -P "${IOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
+            security list-keychain -d user -s "${KEYCHAIN_PATH}" login.keychain-db
+            security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+
+            echo "signed=true" >> "${GITHUB_OUTPUT}"
+            echo "keychain=${KEYCHAIN_PATH}" >> "${GITHUB_OUTPUT}"
+            echo "profile=${PROFILE_PATH}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            echo "No iOS signing secrets set; building unsigned arm64 IPA (sideloadable) and iOS Simulator .app."
+          fi
+
+      - name: Package iOS (Device IPA & Simulator .app)
+        env:
+          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          BUILD="${{ needs.prepare.outputs.build }}"
+          mkdir -p release
+
+          # 1. iOS Simulator bundle (ad-hoc signed, drag-and-drop onto Xcode Simulator)
+          nsh package --target ios-simulator \
+            --app-version "${VERSION}" \
+            --build "${BUILD}" \
+            --out dist/ios-sim
+          ditto -c -k --keepParent dist/ios-sim/Leafscan.app "release/leafscan-${VERSION}-ios-simulator.app.zip"
+
+          # 2. iOS Device package (signed .ipa when Apple secrets exist, unsigned .ipa otherwise)
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            nsh package --target ios \
+              --sign "${IOS_SIGN_IDENTITY}" \
+              --profile "${{ steps.signing.outputs.profile }}" \
+              --app-version "${VERSION}" \
+              --build "${BUILD}" \
+              --out dist/ios-device
+            cp dist/ios-device/Leafscan.ipa "release/leafscan-${VERSION}-ios.ipa"
+          else
+            nsh package --target ios \
+              --app-version "${VERSION}" \
+              --build "${BUILD}" \
+              --out dist/ios-device
+            mkdir -p "${RUNNER_TEMP}/ipa-stage/Payload"
+            cp -R dist/ios-device/Leafscan.app "${RUNNER_TEMP}/ipa-stage/Payload/"
+            (cd "${RUNNER_TEMP}/ipa-stage" && zip -qr "${GITHUB_WORKSPACE}/release/leafscan-${VERSION}-ios-unsigned.ipa" Payload)
+          fi
+          ls -lh release/
+
+      - name: Clean up temporary iOS keychain & profile
+        if: always() && steps.signing.outputs.signed == 'true'
+        run: |
+          security delete-keychain "${{ steps.signing.outputs.keychain }}" || true
+          rm -f "${RUNNER_TEMP}/ios-cert.p12" "${RUNNER_TEMP}/ios.mobileprovision"
+
+      - name: Upload iOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: release/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - prepare
+      - build-web
+      - build-linux
+      - build-macos
+      - build-windows
+      - build-android
+      - build-ios
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all platform release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Generate SHA-256 checksums
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum * > "${RUNNER_TEMP}/SHA256SUMS.txt"
+          mv "${RUNNER_TEMP}/SHA256SUMS.txt" SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Leafscan ${{ needs.prepare.outputs.tag }}
+          prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          body: |
+            ## Leafscan ${{ needs.prepare.outputs.tag }}
+
+            Open-source, local-first, zero-login document scanner built with [Native Shell (`nsh`)](https://nsh.dev/) and Rust.
+
+            ### Downloads by Platform
+
+            | Platform | Artifacts |
+            |---|---|
+            | **Web** | `leafscan-${{ needs.prepare.outputs.version }}-web.tar.gz`, `leafscan-${{ needs.prepare.outputs.version }}-web.zip` |
+            | **Android** | `leafscan-${{ needs.prepare.outputs.version }}-android-universal.apk` (+ `.aab` when keystore secrets are configured) |
+            | **iOS** | `leafscan-${{ needs.prepare.outputs.version }}-ios.ipa` (or `ios-unsigned.ipa`) & `leafscan-${{ needs.prepare.outputs.version }}-ios-simulator.app.zip` |
+            | **macOS (Apple Silicon & Intel)** | `leafscan-${{ needs.prepare.outputs.version }}-macos-universal.dmg`, `leafscan-${{ needs.prepare.outputs.version }}-macos-universal.zip` |
+            | **Linux (x86_64)** | `leafscan-${{ needs.prepare.outputs.version }}-linux-amd64.deb`, `leafscan-${{ needs.prepare.outputs.version }}-linux-x86_64.rpm`, `leafscan-${{ needs.prepare.outputs.version }}-linux-x86_64.tar.gz` |
+            | **Windows (x86_64)** | `leafscan-${{ needs.prepare.outputs.version }}-windows-x86_64-setup.exe`, `leafscan-${{ needs.prepare.outputs.version }}-windows-x86_64.zip`, `leafscan-${{ needs.prepare.outputs.version }}-windows-x86_64.msix` |
+            | **Checksums** | `SHA256SUMS.txt` |
+          files: release-assets/*

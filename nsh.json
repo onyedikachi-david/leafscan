@@ -77,5 +77,46 @@
         "application/pdf"
       ]
     }
-  ]
+  ],
+  "android": {
+    "permissions": [
+      "CAMERA"
+    ]
+  },
+  "ios": {
+    "infoPlist": {
+      "NSCameraUsageDescription": "Leafscan uses the camera to scan paper documents locally on your device.",
+      "NSPhotoLibraryUsageDescription": "Leafscan accesses your photo library so you can import existing document images.",
+      "ITSAppUsesNonExemptEncryption": false
+    }
+  },
+  "macos": {
+    "infoPlist": {
+      "NSCameraUsageDescription": "Leafscan uses the camera to scan paper documents locally on your device.",
+      "LSApplicationCategoryType": "public.app-category.productivity"
+    }
+  },
+  "store": {
+    "locales": {
+      "en-US": {
+        "name": "Leafscan",
+        "subtitle": "Open-source local document scanner",
+        "shortDescription": "Privacy-first document scanner, perspective crop, OCR, and PDF studio.",
+        "description": "Leafscan is an open-source, zero-login document scanner built with Native Shell and Rust.\n\nScan documents with 4-point perspective dewarp, enhance pages with adaptive filters, sign documents, run on-device OCR, and export multi-page PDFs 100% locally.",
+        "keywords": "scanner,pdf,ocr,document,privacy,open-source",
+        "marketingUrl": "https://github.com/onyedikachi-david/leafscan",
+        "supportUrl": "https://github.com/onyedikachi-david/leafscan/issues"
+      }
+    },
+    "linux": {
+      "license": "Apache-2.0",
+      "developer": "Leafscan Contributors",
+      "categories": [
+        "Office",
+        "Graphics",
+        "Utility"
+      ],
+      "archiveUrl": "https://github.com/onyedikachi-david/leafscan/releases/download/v{version}/leafscan-{version}-linux-x86_64.tar.gz"
+    }
+  }
 }
