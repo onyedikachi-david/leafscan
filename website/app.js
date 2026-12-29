@@ -4,45 +4,119 @@ const PRESET_KEY = 'leafscan-preset';
 const APPEARANCE_KEY = 'leafscan-appearance';
 
 const SCREENS = [
-  { id: 'onboarding', title: 'Onboarding', sub: 'Drafting-grid intro', kind: 'workspace', src: 'screenshots/01-onboarding.png', wide: false, night: false },
-  { id: 'home-light', title: 'Home · Light Paper', sub: 'Quick tools, Recents & bottom toast', kind: 'workspace', src: 'screenshots/02-home-light.png', wide: false, night: false },
-  { id: 'home-dark', title: 'Home · Dark Studio', sub: 'Neutral Liquid Glass dock', kind: 'workspace', src: 'screenshots/03-home-dark.png', wide: false, night: true },
-  { id: 'scanner-docs', title: 'Live Viewfinder · Docs', sub: 'Camera2 & WebRTC Single/Batch capture', kind: 'scanner', src: 'screenshots/04-scanner-docs.png', wide: false, night: true },
-  { id: 'scanner-book', title: 'Book Mode · A / B Split', sub: 'Automatic double-page spread split', kind: 'scanner', src: 'screenshots/05-scanner-book.png', wide: false, night: true },
-  { id: 'crop-editor', title: '4-Point Perspective Crop', sub: 'Rust 8×8 projective homography', kind: 'scanner', src: 'screenshots/06b-crop-editor.png', wide: false, night: true },
-  { id: 'scan-editor', title: 'Enhance & Filter Studio', sub: 'Magic Color, B&W, Grayscale, Rotate', kind: 'scanner', src: 'screenshots/06-scan-editor.png', wide: false, night: false },
-  { id: 'document-viewer', title: 'Document Viewer', sub: 'Sign, Watermark, OCR & PDF 1.4 export', kind: 'scanner', src: 'screenshots/07-document-viewer.png', wide: false, night: false },
-  { id: 'import-files', title: 'Import Files', sub: 'File manager, Gallery, Drives & Vault', kind: 'tools', src: 'screenshots/08-import-files.png', wide: false, night: false },
-  { id: 'convert-excel', title: 'Format Converter', sub: 'Word, Excel, PDF, JPG, Long Image, TXT', kind: 'tools', src: 'screenshots/09-convert-excel.png', wide: false, night: false },
-  { id: 'files-dark', title: 'Files Vault · Dark', sub: 'Folders, grid/list view & batch merge', kind: 'workspace', src: 'screenshots/10-files-dark.png', wide: false, night: true },
-  { id: 'tools-light', title: 'Tools Hub', sub: 'All scan, import, convert & edit tools', kind: 'workspace', src: 'screenshots/11-tools-light.png', wide: false, night: false },
-  { id: 'settings-dark', title: 'Me & Preferences', sub: 'Default filters, PDF sizing & JSON backup', kind: 'workspace', src: 'screenshots/12-settings-dark.png', wide: false, night: true },
-  { id: 'desktop-light', title: 'Desktop · Light Paper', sub: 'Adaptive floating Liquid Glass rail', kind: 'desktop', src: 'screenshots/13-desktop-light.png', wide: true, night: false },
-  { id: 'desktop-dark', title: 'Desktop · Dark Studio', sub: 'macOS, Windows & Linux native shell', kind: 'desktop', src: 'screenshots/14-desktop-dark.png', wide: true, night: true },
+  { id: 'onboarding', title: 'Welcome Flow', sub: 'Clean, guided first launch', kind: 'workspace', src: 'screenshots/01-onboarding.png', wide: false, night: false },
+  { id: 'home-light', title: 'Home · Light Paper', sub: 'Quick tools, recent scans & instant status', kind: 'workspace', src: 'screenshots/02-home-light.png', wide: false, night: false },
+  { id: 'home-dark', title: 'Home · Dark Studio', sub: 'Comfortable low-glare scanning at night', kind: 'workspace', src: 'screenshots/03-home-dark.png', wide: false, night: true },
+  { id: 'scanner-docs', title: 'Live Camera · Docs', sub: 'Single page or rapid batch scanning', kind: 'scanner', src: 'screenshots/04-scanner-docs.png', wide: false, night: true },
+  { id: 'scanner-book', title: 'Book Mode · A / B Split', sub: 'Splits two facing pages automatically', kind: 'scanner', src: 'screenshots/05-scanner-book.png', wide: false, night: true },
+  { id: 'crop-editor', title: 'Smart 4-Point Crop', sub: 'Auto edge detection & perspective flatten', kind: 'scanner', src: 'screenshots/06b-crop-editor.png', wide: false, night: true },
+  { id: 'scan-editor', title: 'Enhance & Filter', sub: 'Magic Color, B&W, Grayscale & Rotate', kind: 'scanner', src: 'screenshots/06-scan-editor.png', wide: false, night: false },
+  { id: 'document-viewer', title: 'Document Studio', sub: 'Sign, watermark, extract text & share PDF', kind: 'scanner', src: 'screenshots/07-document-viewer.png', wide: false, night: false },
+  { id: 'import-files', title: 'Import Files', sub: 'File manager, photos, drives & vault backup', kind: 'tools', src: 'screenshots/08-import-files.png', wide: false, night: false },
+  { id: 'convert-excel', title: 'Format Converter', sub: 'Word, Excel, PDF, JPG, Long Image & TXT', kind: 'tools', src: 'screenshots/09-convert-excel.png', wide: false, night: false },
+  { id: 'files-dark', title: 'Files Vault · Dark', sub: 'Folders, grid or list view & batch merge', kind: 'workspace', src: 'screenshots/10-files-dark.png', wide: false, night: true },
+  { id: 'tools-light', title: 'All Tools Hub', sub: 'Scan, import, convert & edit in one place', kind: 'workspace', src: 'screenshots/11-tools-light.png', wide: false, night: false },
+  { id: 'settings-dark', title: 'Preferences & Vault', sub: 'Default filters, page size & offline backup', kind: 'workspace', src: 'screenshots/12-settings-dark.png', wide: false, night: true },
+  { id: 'desktop-light', title: 'Desktop · Light Paper', sub: 'Clean sidebar layout for Mac, Windows & Linux', kind: 'desktop', src: 'screenshots/13-desktop-light.png', wide: true, night: false },
+  { id: 'desktop-dark', title: 'Desktop · Dark Studio', sub: 'Full-screen document workspace on desktop', kind: 'desktop', src: 'screenshots/14-desktop-dark.png', wide: true, night: true },
 ];
 
 const HERO_VIEWS = {
   home: { light: 'screenshots/02-home-light.png', dark: 'screenshots/03-home-dark.png', alt: 'Leafscan Home workspace', desktop: false },
-  scanner: { light: 'screenshots/04-scanner-docs.png', dark: 'screenshots/04-scanner-docs.png', alt: 'Leafscan CamScanner Live Viewfinder', desktop: false },
-  book: { light: 'screenshots/05-scanner-book.png', dark: 'screenshots/05-scanner-book.png', alt: 'Leafscan Book A/B Split Scanner', desktop: false },
-  crop: { light: 'screenshots/06b-crop-editor.png', dark: 'screenshots/06b-crop-editor.png', alt: 'Leafscan 4-Point Perspective Crop Editor', desktop: false },
-  convert: { light: 'screenshots/09-convert-excel.png', dark: 'screenshots/09-convert-excel.png', alt: 'Leafscan Format Converter To Excel', desktop: false },
-  desktop: { light: 'screenshots/13-desktop-light.png', dark: 'screenshots/14-desktop-dark.png', alt: 'Leafscan Desktop adaptive layout', desktop: true },
+  scanner: { light: 'screenshots/04-scanner-docs.png', dark: 'screenshots/04-scanner-docs.png', alt: 'Leafscan live camera viewfinder', desktop: false },
+  book: { light: 'screenshots/05-scanner-book.png', dark: 'screenshots/05-scanner-book.png', alt: 'Leafscan Book A/B Split mode', desktop: false },
+  crop: { light: 'screenshots/06b-crop-editor.png', dark: 'screenshots/06b-crop-editor.png', alt: 'Leafscan Smart 4-Point Crop', desktop: false },
+  convert: { light: 'screenshots/09-convert-excel.png', dark: 'screenshots/09-convert-excel.png', alt: 'Leafscan Format Converter', desktop: false },
+  desktop: { light: 'screenshots/13-desktop-light.png', dark: 'screenshots/14-desktop-dark.png', alt: 'Leafscan Desktop workspace', desktop: true },
 };
 
 const FILTER_PRESETS = [
-  { id: 'magic', label: 'Magic Color', badge: 'DEFAULT', base: 'contrast(1.16) saturate(1.22) brightness(1.03)', b: 4, c: 16, w: 12 },
-  { id: 'bw', label: 'B&W Doc', badge: 'CRISP INK', base: 'grayscale(1) contrast(1.62) brightness(1.08)', b: 8, c: 42, w: 28 },
-  { id: 'gray', label: 'Grayscale', badge: 'ARCHIVAL', base: 'grayscale(1) contrast(1.12) brightness(1.01)', b: 2, c: 12, w: 6 },
-  { id: 'whiteboard', label: 'Whiteboard', badge: 'CLEAN BG', base: 'contrast(1.28) saturate(1.35) brightness(1.09)', b: 10, c: 24, w: 22 },
-  { id: 'original', label: 'Original', badge: 'RAW SCAN', base: 'contrast(1) saturate(1) brightness(1)', b: 0, c: 0, w: 0 },
+  {
+    id: 'magic',
+    label: 'Magic Color',
+    size: '~60 KB · A4 PDF',
+    desc: 'Ideal for receipts, invoices, IDs, and highlighted notes — lifts shadows while keeping color accents vivid.',
+    base: 'contrast(1.16) saturate(1.22) brightness(1.03)',
+    b: 4, c: 16, w: 12,
+  },
+  {
+    id: 'bw',
+    label: 'B&W Doc',
+    size: '~38 KB · A4 PDF',
+    desc: 'Razor-sharp black ink on pure white paper — built for contracts, office forms, and crisp laser printing.',
+    base: 'grayscale(1) contrast(1.62) brightness(1.08)',
+    b: 8, c: 42, w: 28,
+  },
+  {
+    id: 'gray',
+    label: 'Grayscale',
+    size: '~46 KB · A4 PDF',
+    desc: 'Balanced monochrome tone that preserves fine pencil shading, stamps, and subtle printed textures.',
+    base: 'grayscale(1) contrast(1.12) brightness(1.01)',
+    b: 2, c: 12, w: 6,
+  },
+  {
+    id: 'whiteboard',
+    label: 'Whiteboard',
+    size: '~54 KB · A4 PDF',
+    desc: 'Eliminates glare from glossy whiteboards and lecture slides while making dry-erase marker ink pop.',
+    base: 'contrast(1.28) saturate(1.35) brightness(1.09)',
+    b: 10, c: 24, w: 22,
+  },
+  {
+    id: 'original',
+    label: 'Original',
+    size: '~74 KB · A4 PDF',
+    desc: 'Keeps natural lighting and authentic paper texture untouched after straightening the page.',
+    base: 'contrast(1) saturate(1) brightness(1)',
+    b: 0, c: 0, w: 0,
+  },
+];
+
+const WORKFLOWS = [
+  {
+    title: 'Smart 4-Point Crop',
+    src: 'screenshots/06b-crop-editor.png',
+    altSrc: 'screenshots/06-scan-editor.png',
+    alt: 'Smart 4-Point Crop screen',
+    hasCompare: true,
+    chips: ['Auto edge detect', 'Shadows removed', 'A4 & Letter ready'],
+  },
+  {
+    title: 'Book Mode (A / B Auto-Split)',
+    src: 'screenshots/05-scanner-book.png',
+    alt: 'Book Mode A and B automatic page split',
+    hasCompare: false,
+    chips: ['One tap, two pages', 'Auto-ordered A & B', 'Zero spine shadows'],
+  },
+  {
+    title: 'Sign, Watermark & Share PDF',
+    src: 'screenshots/07-document-viewer.png',
+    alt: 'Document Studio with Sign, Watermark, and PDF Export',
+    hasCompare: false,
+    chips: ['Handwritten ink sign', 'Custom watermark', 'Multi-page PDF'],
+  },
+  {
+    title: 'Convert to Word, Excel & Long Image',
+    src: 'screenshots/09-convert-excel.png',
+    alt: 'Format Converter screen supporting Word, Excel, PDF, JPG, Long Image, and TXT',
+    hasCompare: false,
+    chips: ['Word & Excel export', 'Long image stitch', 'On-device text OCR'],
+  },
+  {
+    title: 'Import Photos, PDFs & Cloud Files',
+    src: 'screenshots/08-import-files.png',
+    alt: 'Import Files screen with File Manager, Photo Gallery, and Vault Backup',
+    hasCompare: false,
+    chips: ['Gallery & PDFs', 'Cloud drive chooser', 'Portable vault backup'],
+  },
 ];
 
 const RELEASE_BASE = 'https://github.com/onyedikachi-david/leafscan/releases/download/v1.0.0/';
 const OS_DOWNLOADS = [
-  { match: /Android/i, label: 'Download Android APK', url: `${RELEASE_BASE}leafscan-1.0.0-android-arm64.apk` },
+  { match: /Android/i, label: 'Download for Android', url: `${RELEASE_BASE}leafscan-1.0.0-android-arm64.apk` },
   { match: /iPhone|iPad|iPod/i, label: 'Download for iOS', url: `${RELEASE_BASE}leafscan-1.0.0-ios-unsigned.ipa` },
-  { match: /Mac/i, label: 'Download for macOS', url: `${RELEASE_BASE}leafscan-1.0.0-macos-universal.dmg` },
+  { match: /Mac/i, label: 'Download for Mac', url: `${RELEASE_BASE}leafscan-1.0.0-macos-universal.dmg` },
   { match: /Win/i, label: 'Download for Windows', url: `${RELEASE_BASE}leafscan-1.0.0-windows-x86_64-setup.exe` },
   { match: /Linux/i, label: 'Download for Linux', url: `${RELEASE_BASE}leafscan-1.0.0-linux-amd64.deb` },
 ];
@@ -98,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   applyAppearance(appearance);
 
-  // 3. Preset theme swatches (Emerald / Neutral / Ocean / Paper)
+  // 3. Accent presets (Emerald / Neutral / Ocean / Paper)
   const applyPreset = (id) => {
     html.dataset.preset = id;
     try { localStorage.setItem(PRESET_KEY, id); } catch {}
@@ -117,7 +191,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   applyPreset(html.dataset.preset || 'emerald');
 
-  // Position theme popover cleanly below its trigger button
   const themeBtn = document.getElementById('theme-btn');
   const themeMenu = document.getElementById('theme-menu');
   if (themeBtn && themeMenu) {
@@ -164,28 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 7. Copy-to-clipboard pills
-  document.querySelectorAll('[data-copy]').forEach((btn) => {
-    let timer;
-    btn.addEventListener('click', async () => {
-      const text = btn.dataset.copy;
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
-      btn.classList.add('is-done');
-      clearTimeout(timer);
-      timer = setTimeout(() => btn.classList.remove('is-done'), 1800);
-    });
-  });
-
-  // 8. Band 1: Fanned Interactive Filter Deck + Live Sliders
+  // 7. Band 1: Fanned Interactive Filter Deck + Live Sliders + Consumer Summary
   let activeFilterIdx = 0;
   const sliders = {
     brightness: document.getElementById('knob-brightness'),
@@ -199,7 +251,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const deckCards = [...document.querySelectorAll('[data-deck-idx]')];
   const filterPills = [...document.querySelectorAll('[data-filter-idx]')];
-  const jsonCode = document.getElementById('studio-json');
+  const summaryName = document.getElementById('summary-name');
+  const summarySize = document.getElementById('summary-size');
+  const summaryDesc = document.getElementById('summary-desc');
 
   const updateRangeTrack = (input) => {
     if (!input) return;
@@ -247,17 +301,9 @@ document.addEventListener('DOMContentLoaded', () => {
       pill.setAttribute('aria-pressed', String(idx === activeFilterIdx));
     });
 
-    if (jsonCode) {
-      jsonCode.innerHTML = [
-        `<span class="code__line"><span class="c-punc">{</span></span>`,
-        `<span class="code__line">  <span class="c-prop">"filter"</span><span class="c-punc">:</span> <span class="c-str">"${preset.id}"</span><span class="c-punc">,</span></span>`,
-        `<span class="code__line">  <span class="c-prop">"brightness"</span><span class="c-punc">:</span> <span class="c-num">${bVal}</span><span class="c-punc">,</span></span>`,
-        `<span class="code__line">  <span class="c-prop">"contrast"</span><span class="c-punc">:</span> <span class="c-num">${cVal}</span><span class="c-punc">,</span></span>`,
-        `<span class="code__line">  <span class="c-prop">"paperWhiten"</span><span class="c-punc">:</span> <span class="c-num">${wVal}</span><span class="c-punc">,</span></span>`,
-        `<span class="code__line">  <span class="c-prop">"pageSize"</span><span class="c-punc">:</span> <span class="c-str">"A4"</span></span>`,
-        `<span class="code__line"><span class="c-punc">}</span></span>`,
-      ].join('');
-    }
+    if (summaryName) summaryName.textContent = preset.label;
+    if (summarySize) summarySize.textContent = preset.size;
+    if (summaryDesc) summaryDesc.textContent = preset.desc;
   };
 
   const selectFilter = (idx) => {
@@ -274,22 +320,51 @@ document.addEventListener('DOMContentLoaded', () => {
   Object.values(sliders).forEach((s) => s && s.addEventListener('input', renderStudio));
   selectFilter(0);
 
-  // 9. Band 2: Rust Homography Before / After toggle
-  const homoImg = document.getElementById('homography-img');
+  // 8. Band 2: Interactive Consumer Workflows Split Panel
+  const workflowBtns = [...document.querySelectorAll('[data-workflow-idx]')];
+  const workflowImg = document.getElementById('workflow-img');
+  const workflowTitle = document.getElementById('workflow-pane-title');
+  const workflowChips = document.getElementById('workflow-chips');
+  const compareToggle = document.getElementById('crop-compare-toggle');
+  let activeWorkflow = 0;
+
+  const setWorkflow = (idx) => {
+    activeWorkflow = idx;
+    const wf = WORKFLOWS[idx];
+    workflowBtns.forEach((b, i) => b.setAttribute('aria-selected', String(i === idx)));
+    if (workflowTitle) workflowTitle.textContent = wf.title;
+    if (workflowImg) {
+      workflowImg.src = wf.src;
+      workflowImg.alt = wf.alt;
+    }
+    if (compareToggle) {
+      compareToggle.hidden = !wf.hasCompare;
+      compareToggle.querySelectorAll('button').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.homoMode === 'crop'));
+      });
+    }
+    if (workflowChips) {
+      workflowChips.innerHTML = wf.chips.map((c) => `<span class="meta-chip"><i></i>${c}</span>`).join('');
+    }
+  };
+
+  workflowBtns.forEach((btn, idx) => btn.addEventListener('click', () => setWorkflow(idx)));
+
   document.querySelectorAll('[data-homo-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (activeWorkflow !== 0) return;
       document.querySelectorAll('[data-homo-mode]').forEach((b) => {
         b.setAttribute('aria-pressed', String(b === btn));
       });
-      if (homoImg) {
+      if (workflowImg) {
         const isCrop = btn.dataset.homoMode === 'crop';
-        homoImg.src = isCrop ? 'screenshots/06b-crop-editor.png' : 'screenshots/06-scan-editor.png';
-        homoImg.alt = isCrop ? '4-Point Perspective Crop Handles' : 'Dewarped and Enhanced Document';
+        workflowImg.src = isCrop ? WORKFLOWS[0].src : WORKFLOWS[0].altSrc;
+        workflowImg.alt = isCrop ? 'Smart 4-Point Crop handles' : 'Straightened and enhanced final scan';
       }
     });
   });
 
-  // 10. Band 3: Screen Wall Filtering + Accessible <dialog closedby="any"> Lightbox
+  // 9. Band 3: Screen Wall Filtering + Accessible <dialog closedby="any"> Lightbox
   const wallEl = document.getElementById('screens-wall');
   const lightbox = document.getElementById('lightbox');
   const lbImg = document.getElementById('lightbox-img');
@@ -339,7 +414,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('lightbox-next')?.addEventListener('click', () => showLightboxAt(activeLightboxIdx + 1));
   document.getElementById('lightbox-close')?.addEventListener('click', () => lightbox?.close());
 
-  // Safari fallback for light-dismiss clicking outside <dialog> backdrop
   lightbox?.addEventListener('click', (e) => {
     if (e.target === lightbox) lightbox.close();
   });
@@ -360,7 +434,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 11. Subtle scroll reveals
+  // 10. Subtle scroll reveals
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     html.classList.add('can-reveal');
     const io = new IntersectionObserver((entries) => {
