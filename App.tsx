@@ -1,5 +1,6 @@
 import { mount, safeArea, Text, token, View, windowSize } from "nsh";
 import { Window } from "nsh/desktop";
+import { BackHandler } from "nsh/mobile";
 import { Head } from "nsh/web";
 import { ConvertScreen, SelectDocumentScreen } from "./src/components/ConvertScreen";
 import { DocumentViewer } from "./src/components/DocumentViewer";
@@ -14,13 +15,21 @@ import { SettingsPage } from "./src/pages/SettingsPage";
 import { ToolsPage } from "./src/pages/ToolsPage";
 import {
   activeDocId,
+  activeFolderId,
+  activeModal,
   activeScreen,
   activeTab,
   busyMessage,
+  closeDocument,
+  closeModal,
+  closeScanEditor,
+  closeScreen,
   documents,
   initStore,
   openCaptureFlow,
   openEditorForRawImage,
+  scanEditor,
+  setActiveFolderId,
   setActiveTab,
   showOnboarding,
   showToast,
@@ -44,6 +53,39 @@ const NAV_ITEMS: { id: TabId; label: string; icon: IconName }[] = [
 
 function LeafscanApp() {
   initStore();
+
+  // Intercept Android system Back gesture / button so swiping back navigates
+  // cleanly through overlays, screens, documents, folders, and tabs instead of minimizing.
+  BackHandler.on("press", () => {
+    if (activeModal()) {
+      closeModal();
+      return true;
+    }
+    if (scanEditor()) {
+      closeScanEditor();
+      return true;
+    }
+    if (activeScreen()) {
+      closeScreen();
+      return true;
+    }
+    if (activeDocId()) {
+      closeDocument();
+      return true;
+    }
+    if (showOnboarding()) {
+      return true;
+    }
+    if (activeFolderId()) {
+      setActiveFolderId(null);
+      return true;
+    }
+    if (activeTab() !== "home") {
+      setActiveTab("home");
+      return true;
+    }
+    return false;
+  });
 
   const isWide = () => windowSize().width >= 820;
   const showFab = () =>

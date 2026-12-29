@@ -5,7 +5,7 @@ import type { ToolId } from "../types";
 import type { IconName } from "../ui/Icons";
 import { Icon } from "../ui/Icons";
 import { GlassPanel } from "../ui/LiquidGlass";
-import { type PillTone, ToolTile } from "../ui/Primitives";
+import { inputTextStyle, type PillTone, ToolTile } from "../ui/Primitives";
 
 type CategoryId = "all" | "scan" | "import" | "convert" | "edit" | "utilities";
 
@@ -143,6 +143,7 @@ export function ToolsPage() {
                 onChange={(e) => query.set(e.value)}
                 placeholder="Filter tools (e.g. Watermark, Merge, Sign)..."
                 class="flex-1 text-sm text-foreground bg-transparent"
+                style={inputTextStyle({ backgroundColor: "transparent" })}
               />
             </GlassPanel>
           )}

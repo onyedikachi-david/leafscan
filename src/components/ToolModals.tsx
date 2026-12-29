@@ -27,7 +27,7 @@ import {
 } from "../store";
 import type { CompressionTier, EraseBox, FilterPreset, ScanPage } from "../types";
 import { Icon } from "../ui/Icons";
-import { AppButton, BadgePill, ModalOverlay } from "../ui/Primitives";
+import { AppButton, BadgePill, inputTextStyle, ModalOverlay } from "../ui/Primitives";
 import { SignatureModal } from "./SignatureModal";
 
 function CaptureSheetModal(props: { targetDocId?: string; addTimestamp?: boolean; forcedFilter?: FilterPreset }) {
@@ -109,6 +109,7 @@ function CreateFolderModal() {
         onChange={(e) => name.set(e.value)}
         placeholder="e.g. Tax Receipts 2026"
         class="h-11 px-3.5 rounded-xl bg-input text-sm text-foreground"
+        style={inputTextStyle()}
       />
     </ModalOverlay>
   );
@@ -162,6 +163,7 @@ function WatermarkModal(props: { docId: string }) {
             onChange={(e) => text.set(e.value)}
             placeholder="e.g. FOR VERIFICATION ONLY"
             class="h-10 px-3.5 rounded-xl bg-input text-sm text-foreground"
+            style={inputTextStyle()}
           />
         </View>
 
@@ -419,7 +421,7 @@ function OcrModal(props: { docId: string; pageId: string }) {
           value={text()}
           onChange={(e) => text.set(e.value)}
           class="p-3.5 rounded-2xl bg-input border border-glass-border text-sm text-foreground"
-          style={{ minHeight: 210 }}
+          style={inputTextStyle({ minHeight: 210 })}
         />
       </View>
     </ModalOverlay>
@@ -459,6 +461,7 @@ function MergePdfModal() {
           onChange={(e) => mergedTitle.set(e.value)}
           placeholder="Merged document name"
           class="h-10 px-3.5 rounded-xl bg-input text-sm text-foreground"
+          style={inputTextStyle()}
         />
         <View class="gap-2">
           <Each of={documents()} key={(d) => d.id}>
@@ -573,6 +576,7 @@ function ExtractReorderModal(props: { docId: string; initialMode: "extract" | "r
               onChange={(e) => extractTitle.set(e.value)}
               placeholder="New document title"
               class="h-10 px-3 rounded-xl bg-input text-sm text-foreground"
+              style={inputTextStyle()}
             />
           )}
         </If>
@@ -735,6 +739,7 @@ function LockPinModal(props: { docId: string; unlockMode?: boolean }) {
           onSubmit={submit}
           placeholder="Enter 4-digit PIN (e.g. 1234)"
           class="h-11 px-3.5 rounded-xl bg-input text-sm text-foreground"
+          style={inputTextStyle()}
         />
         <If when={err().length > 0}>
           {() => <Text class="text-xs font-medium text-destructive">{err()}</Text>}
@@ -794,6 +799,7 @@ function IdCardModal() {
           onChange={(e) => title.set(e.value)}
           placeholder="Document title"
           class="h-10 px-3.5 rounded-xl bg-input text-sm text-foreground"
+          style={inputTextStyle()}
         />
 
         <View class="flex-row gap-3">

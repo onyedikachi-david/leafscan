@@ -365,3 +365,17 @@ export function ModalOverlay(props: {
     </View>
   );
 }
+
+/**
+ * Explicit high-contrast text, placeholder, and caret colors for native Android/iOS/Desktop/Web
+ * `<Input>` fields so text and hints stay crisp in both Dark and Light mode.
+ */
+export function inputTextStyle(extra?: Record<string, unknown>) {
+  const dark = settings().themeMode === "dark";
+  return {
+    color: dark ? "#f5f6f8" : "#111318",
+    placeholderColor: dark ? "#9ca3af" : "#646c7a",
+    caretColor: dark ? "#18c499" : "#0e9f76",
+    ...extra,
+  };
+}

@@ -19,7 +19,7 @@ import {
 } from "../store";
 import { Icon } from "../ui/Icons";
 import { GlassPanel } from "../ui/LiquidGlass";
-import { AppButton } from "../ui/Primitives";
+import { AppButton, inputTextStyle } from "../ui/Primitives";
 
 export function FilesPage() {
   const viewMode = signal<"list" | "grid">("list");
@@ -91,6 +91,7 @@ export function FilesPage() {
               onChange={(e) => setSearchQuery(e.value)}
               placeholder="Search files"
               class="flex-1 text-sm text-foreground bg-transparent"
+              style={inputTextStyle({ backgroundColor: "transparent" })}
             />
           </GlassPanel>
         </View>

@@ -22,7 +22,7 @@ import {
 } from "../store";
 import { Icon, type IconName } from "../ui/Icons";
 import { GlassPanel } from "../ui/LiquidGlass";
-import { AppButton, BadgePill } from "../ui/Primitives";
+import { AppButton, BadgePill, inputTextStyle } from "../ui/Primitives";
 
 export function DocumentViewer() {
   const doc = () => activeDocument();
@@ -180,6 +180,7 @@ export function DocumentViewer() {
                         editingTitle.set(false);
                       }}
                       class="flex-1 h-9 px-3 rounded-lg bg-input text-sm text-foreground"
+                      style={inputTextStyle()}
                     />
                     <AppButton
                       label="Save"

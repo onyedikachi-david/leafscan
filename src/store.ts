@@ -150,7 +150,7 @@ export type ActiveModal =
   | { type: "pick-doc"; tool: ToolId; title: string; subtitle: string };
 
 const _activeModal = signal<ActiveModal>(null);
-const _activeScreen = signal<ActiveScreen>(null);
+const _screenStack = signal<NonNullable<ActiveScreen>[]>([]);
 const _showOnboarding = signal<boolean>(true);
 
 // --- Public Read Accessors ---
@@ -166,8 +166,16 @@ export const busyMessage = () => _busyMessage();
 export const toasts = () => _toasts();
 export const scanEditor = () => _scanEditor();
 export const activeModal = () => _activeModal();
-export const activeScreen = () => _activeScreen();
+export const activeScreen = (): ActiveScreen => {
+  const stack = _screenStack();
+  return stack.length > 0 ? stack[stack.length - 1] : null;
+};
 export const showOnboarding = () => _showOnboarding();
+
+export function pushScreen(screen: NonNullable<ActiveScreen>) {
+  _activeModal.set(null);
+  _screenStack.update((stack) => [...stack, screen]);
+}
 
 export function openScannerScreen(opts?: {
   mode?: ScannerMode;
@@ -176,8 +184,7 @@ export function openScannerScreen(opts?: {
   forcedFilter?: FilterPreset;
   convertAfter?: ConvertFormat;
 }) {
-  _activeModal.set(null);
-  _activeScreen.set({
+  pushScreen({
     type: "scanner",
     mode: opts?.mode ?? "docs",
     targetDocId: opts?.targetDocId,
@@ -188,17 +195,19 @@ export function openScannerScreen(opts?: {
 }
 
 export function openImportFilesScreen() {
-  _activeModal.set(null);
-  _activeScreen.set({ type: "import-files" });
+  pushScreen({ type: "import-files" });
 }
 
 export function openConvertScreen(format: ConvertFormat) {
-  _activeModal.set(null);
-  _activeScreen.set({ type: "convert", format });
+  pushScreen({ type: "convert", format });
 }
 
 export function closeScreen() {
-  _activeScreen.set(null);
+  _screenStack.update((stack) => (stack.length > 0 ? stack.slice(0, -1) : stack));
+}
+
+export function clearScreens() {
+  _screenStack.set([]);
 }
 
 export async function completeOnboarding() {
@@ -1419,7 +1428,7 @@ export async function launchTool(tool: ToolId, docId?: string) {
       print: ["Print Document", "Choose a document to print"],
     };
     const [title, subtitle] = labels[tool] ?? ["Choose Document", "Select a document to continue"];
-    _activeScreen.set({ type: "select-doc", tool, title, subtitle });
+    pushScreen({ type: "select-doc", tool, title, subtitle });
     return;
   }
 

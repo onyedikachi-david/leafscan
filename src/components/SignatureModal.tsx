@@ -2,7 +2,7 @@ import { Canvas, signal, Text, token, View } from "nsh";
 import { Input } from "nsh/base";
 import { applySignatureToPage, closeModal, saveSignature, signatures } from "../store";
 import type { PlacedSignature, StrokePath } from "../types";
-import { AppButton, ModalOverlay } from "../ui/Primitives";
+import { AppButton, inputTextStyle, ModalOverlay } from "../ui/Primitives";
 
 const INK_COLORS = [
   { label: "Ink Black", value: "#0f172a" },
@@ -192,6 +192,7 @@ export function SignatureModal(props: { docId?: string; pageId?: string }) {
             onChange={(e) => sigName.set(e.value)}
             placeholder="Signature name (e.g. Formal Signature)"
             class="h-9 px-3 rounded-xl bg-input text-sm text-foreground"
+            style={inputTextStyle()}
           />
         </View>
 

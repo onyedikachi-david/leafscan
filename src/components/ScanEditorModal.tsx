@@ -11,7 +11,7 @@ import {
 } from "../store";
 import type { CropQuad, FilterPreset } from "../types";
 import { Icon } from "../ui/Icons";
-import { AppButton } from "../ui/Primitives";
+import { AppButton, inputTextStyle } from "../ui/Primitives";
 
 const FILTERS: { id: FilterPreset; label: string }[] = [
   { id: "original", label: "Original" },
@@ -88,6 +88,7 @@ export function ScanEditorModal() {
                 onChange={(e) => updateScanEditorPreview({ title: e.value })}
                 placeholder="Document title"
                 class="h-9 px-3 rounded-xl bg-card text-sm font-semibold text-foreground"
+                style={inputTextStyle()}
               />
             </View>
 

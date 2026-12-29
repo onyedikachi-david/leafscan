@@ -175,191 +175,55 @@ jobs:
           if-no-files-found: error
 
   build-apple:
-    name: Build macOS & iOS
+    name: Build macOS & iOS (Intel pool)
     needs: prepare
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Install Rust toolchain (macOS Universal + iOS)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Build & package macOS Universal and iOS
+        uses: ./.github/actions/build-apple
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim
+          version: ${{ needs.prepare.outputs.version }}
+          build: ${{ needs.prepare.outputs.build }}
+          nsh_version: ${{ env.NSH_VERSION }}
+          macos_cert_base64: ${{ secrets.MACOS_CERT_BASE64 }}
+          macos_cert_password: ${{ secrets.MACOS_CERT_PASSWORD }}
+          macos_sign_identity: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          apple_notary_key_base64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          apple_notary_key_id: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          apple_notary_issuer_id: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          ios_cert_base64: ${{ secrets.IOS_CERT_BASE64 }}
+          ios_cert_password: ${{ secrets.IOS_CERT_PASSWORD }}
+          ios_provisioning_profile_base64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          ios_sign_identity: ${{ secrets.IOS_SIGN_IDENTITY }}
 
-      - name: Set up huacnlee/cargo & shared-deps cache
-        uses: ./.github/actions/cargo
+  build-apple-fallback:
+    name: Build macOS & iOS (ARM64 fallback)
+    needs: [prepare, build-apple]
+    if: ${{ needs.prepare.result == 'success' && (needs.build-apple.result == 'failure' || needs.build-apple.result == 'cancelled') }}
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build & package macOS Universal and iOS (fallback pool)
+        uses: ./.github/actions/build-apple
         with:
-          cache: release-apple
-
-      - name: Install NSH (macOS + iOS runtime)
-        uses: native-shell/setup-nsh@v1
-        with:
-          version: ${{ env.NSH_VERSION }}
-          components: ios
-
-      - name: Configure optional macOS signing keychain
-        id: macos_signing
-        env:
-          MACOS_CERT_BASE64: ${{ secrets.MACOS_CERT_BASE64 }}
-          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-        run: |
-          set -euo pipefail
-          if [ -n "${MACOS_CERT_BASE64}" ] && [ -n "${MACOS_SIGN_IDENTITY}" ]; then
-            KEYCHAIN_PATH="${RUNNER_TEMP}/macos-signing.keychain-db"
-            KEYCHAIN_PASS="$(openssl rand -hex 24)"
-            CERT_PATH="${RUNNER_TEMP}/macos-cert.p12"
-            echo "${MACOS_CERT_BASE64}" | base64 --decode > "${CERT_PATH}"
-
-            security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-            security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
-            security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-            security import "${CERT_PATH}" -P "${MACOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
-            security list-keychain -d user -s "${KEYCHAIN_PATH}" login.keychain-db
-            security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-
-            echo "signed=true" >> "${GITHUB_OUTPUT}"
-            echo "keychain=${KEYCHAIN_PATH}" >> "${GITHUB_OUTPUT}"
-          else
-            echo "signed=false" >> "${GITHUB_OUTPUT}"
-            echo "No macOS signing certificate secrets set; building ad-hoc signed universal app."
-          fi
-
-      - name: Package macOS Universal (.zip & .dmg)
-        env:
-          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-          APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
-          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
-          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
-        run: |
-          set -euo pipefail
-          VERSION="${{ needs.prepare.outputs.version }}"
-          BUILD="${{ needs.prepare.outputs.build }}"
-
-          if [ "${{ steps.macos_signing.outputs.signed }}" = "true" ]; then
-            SIGN_ID="${MACOS_SIGN_IDENTITY}"
-          else
-            SIGN_ID="-"
-          fi
-
-          nsh package --target macos --arch universal \
-            --sign "${SIGN_ID}" \
-            --app-version "${VERSION}" \
-            --build "${BUILD}" \
-            --out dist/macos
-
-          if [ "${{ steps.macos_signing.outputs.signed }}" = "true" ] && [ -n "${APPLE_NOTARY_KEY_BASE64}" ] && [ -n "${APPLE_NOTARY_KEY_ID}" ] && [ -n "${APPLE_NOTARY_ISSUER_ID}" ]; then
-            NOTARY_KEY="${RUNNER_TEMP}/AuthKey.p8"
-            echo "${APPLE_NOTARY_KEY_BASE64}" | base64 --decode > "${NOTARY_KEY}"
-            ditto -c -k --keepParent dist/macos/Leafscan.app "${RUNNER_TEMP}/Leafscan-notarize.zip"
-            xcrun notarytool submit "${RUNNER_TEMP}/Leafscan-notarize.zip" \
-              --key "${NOTARY_KEY}" \
-              --key-id "${APPLE_NOTARY_KEY_ID}" \
-              --issuer "${APPLE_NOTARY_ISSUER_ID}" \
-              --wait
-            xcrun stapler staple dist/macos/Leafscan.app
-            rm -f "${NOTARY_KEY}" "${RUNNER_TEMP}/Leafscan-notarize.zip"
-          fi
-
-          mkdir -p release
-          ditto -c -k --keepParent dist/macos/Leafscan.app "release/leafscan-${VERSION}-macos-universal.zip"
-
-          DMG_STAGE="${RUNNER_TEMP}/dmg-stage"
-          rm -rf "${DMG_STAGE}"
-          mkdir -p "${DMG_STAGE}"
-          cp -R dist/macos/Leafscan.app "${DMG_STAGE}/"
-          ln -s /Applications "${DMG_STAGE}/Applications"
-          hdiutil create \
-            -volname "Leafscan ${VERSION}" \
-            -srcfolder "${DMG_STAGE}" \
-            -ov -format UDZO \
-            "release/leafscan-${VERSION}-macos-universal.dmg"
-
-      - name: Configure optional iOS signing keychain & profile
-        id: ios_signing
-        env:
-          IOS_CERT_BASE64: ${{ secrets.IOS_CERT_BASE64 }}
-          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
-          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
-        run: |
-          set -euo pipefail
-          if [ -n "${IOS_CERT_BASE64}" ] && [ -n "${IOS_PROVISIONING_PROFILE_BASE64}" ] && [ -n "${IOS_SIGN_IDENTITY}" ]; then
-            KEYCHAIN_PATH="${RUNNER_TEMP}/ios-signing.keychain-db"
-            KEYCHAIN_PASS="$(openssl rand -hex 24)"
-            CERT_PATH="${RUNNER_TEMP}/ios-cert.p12"
-            PROFILE_PATH="${RUNNER_TEMP}/ios.mobileprovision"
-
-            echo "${IOS_CERT_BASE64}" | base64 --decode > "${CERT_PATH}"
-            echo "${IOS_PROVISIONING_PROFILE_BASE64}" | base64 --decode > "${PROFILE_PATH}"
-
-            security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-            security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
-            security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-            security import "${CERT_PATH}" -P "${IOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
-            security list-keychain -d user -s "${KEYCHAIN_PATH}" login.keychain-db
-            security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
-
-            echo "signed=true" >> "${GITHUB_OUTPUT}"
-            echo "keychain=${KEYCHAIN_PATH}" >> "${GITHUB_OUTPUT}"
-            echo "profile=${PROFILE_PATH}" >> "${GITHUB_OUTPUT}"
-          else
-            echo "signed=false" >> "${GITHUB_OUTPUT}"
-            echo "No iOS signing secrets set; building unsigned arm64 IPA (sideloadable) and iOS Simulator .app."
-          fi
-
-      - name: Package iOS (Device IPA & Simulator .app)
-        env:
-          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
-        run: |
-          set -euo pipefail
-          VERSION="${{ needs.prepare.outputs.version }}"
-          BUILD="${{ needs.prepare.outputs.build }}"
-          mkdir -p release
-
-          nsh package --target ios-simulator \
-            --app-version "${VERSION}" \
-            --build "${BUILD}" \
-            --out dist/ios-sim
-          ditto -c -k --keepParent dist/ios-sim/Leafscan.app "release/leafscan-${VERSION}-ios-simulator.app.zip"
-
-          if [ "${{ steps.ios_signing.outputs.signed }}" = "true" ]; then
-            nsh package --target ios \
-              --sign "${IOS_SIGN_IDENTITY}" \
-              --profile "${{ steps.ios_signing.outputs.profile }}" \
-              --app-version "${VERSION}" \
-              --build "${BUILD}" \
-              --out dist/ios-device
-            cp dist/ios-device/Leafscan.ipa "release/leafscan-${VERSION}-ios.ipa"
-          else
-            nsh package --target ios \
-              --app-version "${VERSION}" \
-              --build "${BUILD}" \
-              --out dist/ios-device
-            mkdir -p "${RUNNER_TEMP}/ipa-stage/Payload"
-            cp -R dist/ios-device/Leafscan.app "${RUNNER_TEMP}/ipa-stage/Payload/"
-            (cd "${RUNNER_TEMP}/ipa-stage" && zip -qr "${GITHUB_WORKSPACE}/release/leafscan-${VERSION}-ios-unsigned.ipa" Payload)
-          fi
-          ls -lh release/
-
-      - name: Clean up temporary Apple keychains & profiles
-        if: always()
-        run: |
-          if [ -n "${{ steps.macos_signing.outputs.keychain }}" ]; then
-            security delete-keychain "${{ steps.macos_signing.outputs.keychain }}" || true
-          fi
-          if [ -n "${{ steps.ios_signing.outputs.keychain }}" ]; then
-            security delete-keychain "${{ steps.ios_signing.outputs.keychain }}" || true
-          fi
-          rm -f "${RUNNER_TEMP}/macos-cert.p12" "${RUNNER_TEMP}/ios-cert.p12" "${RUNNER_TEMP}/ios.mobileprovision"
-
-      - name: Upload macOS & iOS release artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-apple
-          path: release/*
-          if-no-files-found: error
+          version: ${{ needs.prepare.outputs.version }}
+          build: ${{ needs.prepare.outputs.build }}
+          nsh_version: ${{ env.NSH_VERSION }}
+          macos_cert_base64: ${{ secrets.MACOS_CERT_BASE64 }}
+          macos_cert_password: ${{ secrets.MACOS_CERT_PASSWORD }}
+          macos_sign_identity: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          apple_notary_key_base64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          apple_notary_key_id: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          apple_notary_issuer_id: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          ios_cert_base64: ${{ secrets.IOS_CERT_BASE64 }}
+          ios_cert_password: ${{ secrets.IOS_CERT_PASSWORD }}
+          ios_provisioning_profile_base64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          ios_sign_identity: ${{ secrets.IOS_SIGN_IDENTITY }}
 
   build-windows:
     name: Build Windows (x86_64)
@@ -543,9 +407,10 @@ jobs:
       - build-web
       - build-linux
       - build-apple
+      - build-apple-fallback
       - build-windows
       - build-android
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.build-android.result == 'success' || needs.build-web.result == 'success' || needs.build-linux.result == 'success' || needs.build-windows.result == 'success' || needs.build-apple.result == 'success') }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build-web.result == 'success' && needs.build-linux.result == 'success' && needs.build-windows.result == 'success' && needs.build-android.result == 'success' && (needs.build-apple.result == 'success' || needs.build-apple-fallback.result == 'success') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Download all platform release artifacts

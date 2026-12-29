@@ -15,7 +15,7 @@ import {
 } from "../store";
 import { Icon } from "../ui/Icons";
 import { GlassPanel } from "../ui/LiquidGlass";
-import { AppButton, SectionHeader, ToolTile } from "../ui/Primitives";
+import { AppButton, inputTextStyle, SectionHeader, ToolTile } from "../ui/Primitives";
 
 export function HomePage() {
   const recents = () => filteredDocuments().slice(0, 8);
@@ -35,6 +35,7 @@ export function HomePage() {
               onChange={(e) => setSearchQuery(e.value)}
               placeholder="Search docs, tags, or OCR text..."
               class="flex-1 text-sm text-foreground bg-transparent"
+              style={inputTextStyle({ backgroundColor: "transparent" })}
             />
             <If when={searchQuery().length > 0}>
               {() => (
