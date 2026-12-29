@@ -52,6 +52,9 @@
     "host": [
       "leafscan.*"
     ],
+    "picker": true,
+    "clipboard": true,
+    "statusBar": true,
     "share": true,
     "fs": {
       "read": [
