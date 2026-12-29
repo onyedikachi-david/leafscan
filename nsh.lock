@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "leafscan-cv",
+      "version": "0.1.0",
+      "path": "ext/leafscan-cv",
+      "module": "leafscan-cv"
+    }
+  ]
+}

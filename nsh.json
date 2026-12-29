@@ -1,0 +1,77 @@
+{
+  "name": "Leafscan",
+  "id": "org.leafscan.app",
+  "version": "1.0.0",
+  "build": 1,
+  "icon": "assets/icon.svg",
+  "theme": "theme.json",
+  "window": {
+    "title": "Leafscan — Open-Source Document Scanner",
+    "defaultSize": {
+      "width": 1120,
+      "height": 780
+    },
+    "minSize": {
+      "width": 375,
+      "height": 640
+    }
+  },
+  "dependencies": {
+    "leafscan-cv": {
+      "path": "ext/leafscan-cv",
+      "targets": [
+        "ios",
+        "android",
+        "macos",
+        "linux",
+        "windows"
+      ]
+    }
+  },
+  "resolve": {
+    "alias": {
+      "leafscan-cv": "./src/engine/cv-web-stub.ts"
+    }
+  },
+  "capabilities": {
+    "host": [
+      "leafscan.*"
+    ],
+    "fs": {
+      "read": [
+        "${dataDir}"
+      ],
+      "write": [
+        "${dataDir}"
+      ]
+    }
+  },
+  "web": {
+    "host": "./host.js"
+  },
+  "fileTypes": [
+    {
+      "name": "Images",
+      "extensions": [
+        "png",
+        "jpg",
+        "jpeg",
+        "webp"
+      ],
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
+    {
+      "name": "PDF Document",
+      "extensions": [
+        "pdf"
+      ],
+      "mimeTypes": [
+        "application/pdf"
+      ]
+    }
+  ]
+}
